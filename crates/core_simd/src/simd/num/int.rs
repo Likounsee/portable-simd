@@ -1294,4 +1294,11 @@ macro_rules! impl_trait {
     }
 }
 
-impl_trait! { i8 (u8, i16, vectorized), i16 (u16, i32, vectorized), i32 (u32, i64, vectorized), i64 (u64, i128, wide64), isize (usize, i128, scalar) }
+impl_trait! { i8 (u8, i16, vectorized), i16 (u16, i32, vectorized), i32 (u32, i64, vectorized), i64 (u64, i128, wide64) }
+
+// A 64-bit isize can use the same vectorized 32-bit-limb multiplication as i64.
+// Keep the scalar strategy on narrower pointer-width targets.
+#[cfg(target_pointer_width = "64")]
+impl_trait! { isize (usize, i128, wide64) }
+#[cfg(not(target_pointer_width = "64"))]
+impl_trait! { isize (usize, i128, scalar) }
