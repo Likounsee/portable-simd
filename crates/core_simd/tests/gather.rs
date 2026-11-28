@@ -65,7 +65,6 @@ fn gather_or_supports_simd_lookup_tables() {
     assert_eq!(actual.to_array(), [40, 10, 40, -1]);
 }
 
-
 // Exercise the generic fallible-index APIs with every integer width. Each
 // generated vector contains valid, negative/unrepresentable, and out-of-bounds
 // values, while masked lanes deliberately carry invalid indices.
@@ -134,7 +133,7 @@ macro_rules! signed_index_tests {
                     let mut expected_destination = [0_i32; 3];
                     for lane in 0..LANES {
                         if enabled[lane] {
-                            if let Ok(index) = usize::try_from(indices[lane]) {
+                            if let Some(index) = usize::try_from(indices[lane]).ok() {
                                 if index < expected_destination.len() {
                                     expected_destination[index] = values[lane];
                                 }
