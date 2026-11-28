@@ -496,6 +496,16 @@ macro_rules! overflowing_add_sub_impl {
         let overflow = (($lhs ^ $rhs) & ($lhs ^ result)).simd_lt(Simd::splat(0));
         (result, overflow)
     }};
+    ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, add, wide64) => {{
+        let result = $lhs + $rhs;
+        let overflow = (($lhs ^ result) & ($rhs ^ result)).simd_lt(Simd::splat(0));
+        (result, overflow)
+    }};
+    ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, sub, wide64) => {{
+        let result = $lhs - $rhs;
+        let overflow = (($lhs ^ $rhs) & ($lhs ^ result)).simd_lt(Simd::splat(0));
+        (result, overflow)
+    }};
 }
 
 macro_rules! overflowing_neg_abs_impl {
@@ -533,6 +543,17 @@ macro_rules! overflowing_neg_abs_impl {
             .select(Simd::<$ty, $lanes>::splat(0) - $value, $value);
         (result, overflow)
     }};
+    ($ty:ty, $wide:ty, $lanes:ident, $value:ident, neg, wide64) => {{
+        let overflow = $value.simd_eq(Simd::splat(<$ty>::MIN));
+        (Simd::<$ty, $lanes>::splat(0) - $value, overflow)
+    }};
+    ($ty:ty, $wide:ty, $lanes:ident, $value:ident, abs, wide64) => {{
+        let overflow = $value.simd_eq(Simd::splat(<$ty>::MIN));
+        let result = $value
+            .simd_lt(Simd::splat(0))
+            .select(Simd::<$ty, $lanes>::splat(0) - $value, $value);
+        (result, overflow)
+    }};
 }
 
 macro_rules! rotate_impl {
@@ -545,6 +566,14 @@ macro_rules! rotate_impl {
         (left | right).cast()
     }};
     ($ty:ty, $unsigned:ty, $lanes:ident, $value:ident, $rhs:ident, scalar) => {{
+        let shift = $rhs & (<$ty>::BITS - 1);
+        let value: Simd<$unsigned, $lanes> = $value.cast();
+        let left = value << Simd::<$unsigned, $lanes>::splat(shift as $unsigned);
+        let right_shift = (<$ty>::BITS - shift) & (<$ty>::BITS - 1);
+        let right = value >> Simd::<$unsigned, $lanes>::splat(right_shift as $unsigned);
+        (left | right).cast()
+    }};
+    ($ty:ty, $unsigned:ty, $lanes:ident, $value:ident, $rhs:ident, wide64) => {{
         let shift = $rhs & (<$ty>::BITS - 1);
         let value: Simd<$unsigned, $lanes> = $value.cast();
         let left = value << Simd::<$unsigned, $lanes>::splat(shift as $unsigned);
@@ -571,6 +600,14 @@ macro_rules! rotate_right_impl {
         let left = value << Simd::<$unsigned, $lanes>::splat(left_shift as $unsigned);
         (left | right).cast()
     }};
+    ($ty:ty, $unsigned:ty, $lanes:ident, $value:ident, $rhs:ident, wide64) => {{
+        let shift = $rhs & (<$ty>::BITS - 1);
+        let value: Simd<$unsigned, $lanes> = $value.cast();
+        let right = value >> Simd::<$unsigned, $lanes>::splat(shift as $unsigned);
+        let left_shift = (<$ty>::BITS - shift) & (<$ty>::BITS - 1);
+        let left = value << Simd::<$unsigned, $lanes>::splat(left_shift as $unsigned);
+        (left | right).cast()
+    }};
 }
 
 macro_rules! mul_high_impl {
@@ -585,6 +622,34 @@ macro_rules! mul_high_impl {
                 ($lhs.as_array()[lane] as $wide).wrapping_mul($rhs.as_array()[lane] as $wide);
             (product >> <$ty>::BITS) as $ty
         }))
+    }};
+    ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, wide64) => {{
+        // Compute the unsigned high half with 32-bit limbs, then correct it
+        // for two's-complement signed operands: a*b = ua*ub - [a<0]ub*2^64
+        // - [b<0]ua*2^64 (modulo 2^128).
+        let lhs_unsigned: Simd<u64, $lanes> = $lhs.cast();
+        let rhs_unsigned: Simd<u64, $lanes> = $rhs.cast();
+        let mask = Simd::<u64, $lanes>::splat(0xffff_ffff);
+        let shift = Simd::<u64, $lanes>::splat(32);
+        let lhs_low = lhs_unsigned & mask;
+        let lhs_high = lhs_unsigned >> shift;
+        let rhs_low = rhs_unsigned & mask;
+        let rhs_high = rhs_unsigned >> shift;
+
+        let low_product = lhs_low * rhs_low;
+        let cross_left = lhs_low * rhs_high;
+        let cross_right = lhs_high * rhs_low;
+        let high_product = lhs_high * rhs_high;
+        let middle = (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
+        let unsigned_high =
+            high_product + (cross_left >> shift) + (cross_right >> shift) + (middle >> shift);
+
+        let lhs_negative = $lhs.simd_lt(Simd::splat(0));
+        let rhs_negative = $rhs.simd_lt(Simd::splat(0));
+        let signed_high = unsigned_high
+            - lhs_negative.select(rhs_unsigned, Simd::splat(0))
+            - rhs_negative.select(lhs_unsigned, Simd::splat(0));
+        signed_high.cast::<$ty>()
     }};
 }
 
@@ -613,6 +678,12 @@ macro_rules! overflowing_mul_impl {
             Simd::<$ty, $lanes>::from_array(overflow.map(|did_overflow| did_overflow as $ty))
                 .to_mask();
         (values, overflow)
+    }};
+    ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, wide64) => {{
+        let low = $lhs * $rhs;
+        let high = mul_high_impl!($ty, $wide, $lanes, $lhs, $rhs, wide64);
+        let sign_extension = low >> Simd::<$ty, $lanes>::splat(<$ty>::BITS - 1);
+        (low, high.simd_ne(sign_extension))
     }};
 }
 
@@ -659,6 +730,31 @@ macro_rules! overflowing_pow_impl {
 
         (result, overflow.to_mask())
     }};
+    ($ty:ty, $wide:ty, $lanes:ident, $value:ident, $exp:ident, wide64) => {{
+        let mut base = $value;
+        let mut result = Simd::<$ty, $lanes>::splat(1);
+        let mut overflow = Simd::<$ty, $lanes>::splat(0);
+        let mut exponent = $exp;
+
+        while exponent != 0 {
+            if exponent & 1 != 0 {
+                let (next, did_overflow) =
+                    overflowing_mul_impl!($ty, $wide, $lanes, result, base, wide64);
+                result = next;
+                overflow =
+                    overflow | did_overflow.select(Simd::<$ty, $lanes>::splat(1), Simd::splat(0));
+            }
+            exponent >>= 1;
+            if exponent != 0 {
+                let (next, did_overflow) =
+                    overflowing_mul_impl!($ty, $wide, $lanes, base, base, wide64);
+                base = next;
+                overflow =
+                    overflow | did_overflow.select(Simd::<$ty, $lanes>::splat(1), Simd::splat(0));
+            }
+        }
+        (result, overflow.to_mask())
+    }};
 }
 
 macro_rules! saturating_mul_impl {
@@ -674,6 +770,12 @@ macro_rules! saturating_mul_impl {
         Simd::<$ty, $lanes>::from_array(core::array::from_fn(|lane| {
             $lhs.as_array()[lane].saturating_mul($rhs.as_array()[lane])
         }))
+    }};
+    ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, wide64) => {{
+        let (low, overflow) = overflowing_mul_impl!($ty, $wide, $lanes, $lhs, $rhs, wide64);
+        let negative = ($lhs ^ $rhs).simd_lt(Simd::splat(0));
+        let saturated = negative.select(Simd::splat(<$ty>::MIN), Simd::splat(<$ty>::MAX));
+        overflow.select(saturated, low)
     }};
 }
 
@@ -1192,4 +1294,4 @@ macro_rules! impl_trait {
     }
 }
 
-impl_trait! { i8 (u8, i16, vectorized), i16 (u16, i32, vectorized), i32 (u32, i64, vectorized), i64 (u64, i128, scalar), isize (usize, i128, scalar) }
+impl_trait! { i8 (u8, i16, vectorized), i16 (u16, i32, vectorized), i32 (u32, i64, vectorized), i64 (u64, i128, wide64), isize (usize, i128, scalar) }
