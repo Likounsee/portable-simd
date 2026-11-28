@@ -86,6 +86,33 @@ fn generic_gather_select_masks_invalid_pointer_sized_indices() {
     );
 }
 
+#[test]
+fn generic_gather_rejects_signed_i64_extremes_on_all_pointer_widths() {
+    let values = [10_i32, 20, 30, 40];
+    let indices = Simd::from_array([0_i64, 3, i64::MAX, i64::MIN]);
+    let fallback = Simd::from_array([-1, -2, -3, -4]);
+
+    // i64::MAX is either unrepresentable as usize (32-bit) or representable
+    // but out of bounds (64-bit); both cases must select the fallback.
+    assert_eq!(
+        Simd::gather_or_index(&values, indices, fallback),
+        Simd::from_array([10, 40, -3, -4])
+    );
+}
+
+#[test]
+fn generic_gather_masks_signed_i64_extremes_before_access() {
+    let values = [10_i32, 20, 30, 40];
+    let indices = Simd::from_array([i64::MAX, 1, i64::MIN, 2]);
+    let enable = Mask::from_array([true, true, false, false]);
+    let fallback = Simd::from_array([-1, -2, -3, -4]);
+
+    assert_eq!(
+        Simd::gather_select_index(&values, enable, indices, fallback),
+        Simd::from_array([-1, 20, -3, -4])
+    );
+}
+
 macro_rules! signed_index_lane_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
