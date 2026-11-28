@@ -258,3 +258,44 @@ macro_rules! signed_i64_mul_high_edge_tests {
 signed_i64_mul_high_edge_tests!(i64_edge_tests, i64);
 #[cfg(target_pointer_width = "64")]
 signed_i64_mul_high_edge_tests!(isize_edge_tests, isize);
+
+
+/// Reproduce the i16 high-half multiply followed by a shift from upstream #440.
+/// Visit every possible left operand against signed boundary values in a 16-lane
+/// vector, then compare the shifted result with an i32 scalar reference.
+#[test]
+fn i16x16_mul_high_then_shift_matches_scalar_for_every_lhs() {
+    const RHS: [i16; 16] = [
+        i16::MIN,
+        i16::MIN + 1,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        i16::MAX / 2,
+        i16::MAX - 2,
+        i16::MAX - 1,
+        i16::MAX,
+        0x5555,
+        0x3333,
+        -0x3333,
+    ];
+
+    for base in (i16::MIN as i32..=i16::MAX as i32).step_by(16) {
+        let lhs: [i16; 16] =
+            core::array::from_fn(|lane| (base + lane as i32) as i16);
+        let actual = (Simd::<i16, 16>::from_array(lhs)
+            .mul_high(Simd::from_array(RHS))
+            >> Simd::splat(1))
+        .to_array();
+        let expected: [i16; 16] = core::array::from_fn(|lane| {
+            let product = (lhs[lane] as i32) * (RHS[lane] as i32);
+            ((product >> i16::BITS) >> 1) as i16
+        });
+
+        assert_eq!(actual, expected, "lhs={lhs:?}");
+    }
+}
