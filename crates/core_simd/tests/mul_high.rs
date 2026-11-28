@@ -221,34 +221,34 @@ macro_rules! signed_i64_mul_high_edge_tests {
 
             test_helpers::test_lanes! {
                 fn signed_wide_mul_high_handles_extreme_sign_combinations<const LANES: usize>() {
-                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 8 {
-                        0 => <$ty>::MIN,
-                        1 => <$ty>::MIN,
-                        2 => <$ty>::MAX,
-                        3 => <$ty>::MAX,
-                        4 => -1,
-                        5 => 1,
-                        6 => 0,
-                        _ => <$ty>::MIN + 1,
-                    });
-                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 8 {
-                        0 => <$ty>::MIN,
-                        1 => -1,
-                        2 => <$ty>::MAX,
-                        3 => -1,
-                        4 => <$ty>::MAX,
-                        5 => <$ty>::MIN,
-                        6 => <$ty>::MIN,
-                        _ => <$ty>::MIN + 1,
-                    });
+                    const VALUES: [$ty; 8] = [
+                        <$ty>::MIN,
+                        <$ty>::MIN + 1,
+                        -1,
+                        0,
+                        1,
+                        2,
+                        <$ty>::MAX - 1,
+                        <$ty>::MAX,
+                    ];
 
-                    let actual = Simd::<$ty, LANES>::from_array(lhs)
-                        .mul_high(Simd::from_array(rhs))
-                        .to_array();
-                    let expected: [$ty; LANES] = core::array::from_fn(|lane| {
-                        (((lhs[lane] as i128) * (rhs[lane] as i128)) >> <$ty>::BITS) as $ty
-                    });
-                    assert_eq!(actual, expected);
+                    // Test every signed boundary/sign combination in batches.
+                    for base in (0..VALUES.len() * VALUES.len()).step_by(LANES) {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[((base + lane) % (VALUES.len() * VALUES.len())) / VALUES.len()]
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[(base + lane) % VALUES.len()]
+                        });
+
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as i128) * (rhs[lane] as i128)) >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(actual, expected, "LANES={LANES}, lhs={lhs:?}, rhs={rhs:?}");
+                    }
                 }
             }
         }
@@ -326,16 +326,24 @@ mod u64_edge_cases {
                 u64::MAX,
             ];
 
-            let lhs: [u64; LANES] = core::array::from_fn(|lane| VALUES[lane % VALUES.len()]);
-            let rhs: [u64; LANES] = core::array::from_fn(|lane| RHS[lane % RHS.len()]);
-            let actual = Simd::<u64, LANES>::from_array(lhs)
-                .mul_high(Simd::from_array(rhs))
-                .to_array();
-            let expected: [u64; LANES] = core::array::from_fn(|lane| {
-                (((lhs[lane] as u128) * (rhs[lane] as u128)) >> 64) as u64
-            });
+            // Exercise the full Cartesian product of limb boundaries, not only
+            // the eight pairings that happen to share an array position.
+            for base in (0..VALUES.len() * RHS.len()).step_by(LANES) {
+                let lhs: [u64; LANES] = core::array::from_fn(|lane| {
+                    VALUES[((base + lane) % (VALUES.len() * RHS.len())) / RHS.len()]
+                });
+                let rhs: [u64; LANES] = core::array::from_fn(|lane| {
+                    RHS[(base + lane) % RHS.len()]
+                });
+                let actual = Simd::<u64, LANES>::from_array(lhs)
+                    .mul_high(Simd::from_array(rhs))
+                    .to_array();
+                let expected: [u64; LANES] = core::array::from_fn(|lane| {
+                    (((lhs[lane] as u128) * (rhs[lane] as u128)) >> 64) as u64
+                });
 
-            assert_eq!(actual, expected, "LANES={LANES}, lhs={lhs:?}, rhs={rhs:?}");
+                assert_eq!(actual, expected, "LANES={LANES}, lhs={lhs:?}, rhs={rhs:?}");
+            }
         }
     }
 }
