@@ -296,3 +296,47 @@ fn i16x16_mul_high_then_shift_matches_scalar_for_every_lhs() {
         assert_eq!(actual, expected, "lhs={lhs:?}");
     }
 }
+
+
+// Exercise the 64-bit limb decomposition at boundaries that maximize each
+// partial product and the carry accumulated by the middle 64-bit limb.
+mod u64_edge_cases {
+    use super::*;
+
+    test_helpers::test_lanes! {
+        fn u64_mul_high_handles_limb_and_sign_boundaries<const LANES: usize>() {
+            const TWO32: u64 = 1_u64 << 32;
+            const VALUES: [u64; 8] = [
+                0,
+                1,
+                u32::MAX as u64,
+                TWO32,
+                TWO32 + 1,
+                1_u64 << 63,
+                u64::MAX - 1,
+                u64::MAX,
+            ];
+            const RHS: [u64; 8] = [
+                u64::MAX,
+                u64::MAX,
+                u64::MAX,
+                u64::MAX,
+                TWO32 + 1,
+                1_u64 << 63,
+                u64::MAX - 1,
+                u64::MAX,
+            ];
+
+            let lhs: [u64; LANES] = core::array::from_fn(|lane| VALUES[lane % VALUES.len()]);
+            let rhs: [u64; LANES] = core::array::from_fn(|lane| RHS[lane % RHS.len()]);
+            let actual = Simd::<u64, LANES>::from_array(lhs)
+                .mul_high(Simd::from_array(rhs))
+                .to_array();
+            let expected: [u64; LANES] = core::array::from_fn(|lane| {
+                (((lhs[lane] as u128) * (rhs[lane] as u128)) >> 64) as u64
+            });
+
+            assert_eq!(actual, expected, "LANES={LANES}, lhs={lhs:?}, rhs={rhs:?}");
+        }
+    }
+}
