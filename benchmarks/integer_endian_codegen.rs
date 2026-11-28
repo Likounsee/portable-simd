@@ -1,8 +1,8 @@
 #![feature(portable_simd)]
 
 use core_simd::simd::{
-    num::{SimdInt, SimdUint},
     Simd,
+    num::{SimdInt, SimdUint},
 };
 
 #[inline(never)]
