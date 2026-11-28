@@ -1,6 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::Simd;
+use core_simd::simd::{Mask, Simd};
 
 #[test]
 fn gather_ptr_reads_every_lane() {
@@ -64,3 +64,151 @@ fn gather_or_supports_simd_lookup_tables() {
 
     assert_eq!(actual.to_array(), [40, 10, 40, -1]);
 }
+
+
+// Exercise the generic fallible-index APIs with every integer width. Each
+// generated vector contains valid, negative/unrepresentable, and out-of-bounds
+// values, while masked lanes deliberately carry invalid indices.
+macro_rules! signed_index_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn gather_and_scatter_reject_invalid_signed_indices<const LANES: usize>() {
+                    let indices: [$ty; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 0,
+                        1 => 1,
+                        2 => 2,
+                        3 => -1,
+                        4 => <$ty>::MAX,
+                        _ => <$ty>::MIN,
+                    });
+                    let enabled: [bool; LANES] =
+                        core::array::from_fn(|lane| lane % 2 == 0);
+                    let values: [i32; LANES] =
+                        core::array::from_fn(|lane| lane as i32 + 10);
+                    let table = [101_i32, 202, 303];
+                    let fallback = Simd::<i32, LANES>::splat(-99);
+                    let index_vector = Simd::from_array(indices);
+                    let enable = Mask::from_array(enabled);
+
+                    let gathered = Simd::<i32, LANES>::gather_select_index(
+                        &table,
+                        enable,
+                        index_vector,
+                        fallback,
+                    );
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| {
+                        if enabled[lane] {
+                            indices[lane]
+                                .try_into()
+                                .ok()
+                                .filter(|&index: &usize| index < table.len())
+                                .map(|index| table[index])
+                                .unwrap_or(-99)
+                        } else {
+                            -99
+                        }
+                    });
+                    assert_eq!(gathered.to_array(), expected);
+
+                    let mut destination = [0_i32; 3];
+                    Simd::from_array(values).scatter_select_index(
+                        &mut destination,
+                        enable,
+                        index_vector,
+                    );
+                    let mut expected_destination = [0_i32; 3];
+                    for lane in 0..LANES {
+                        if enabled[lane] {
+                            if let Ok(index) = usize::try_from(indices[lane]) {
+                                if index < expected_destination.len() {
+                                    expected_destination[index] = values[lane];
+                                }
+                            }
+                        }
+                    }
+                    assert_eq!(destination, expected_destination);
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_index_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn gather_and_scatter_reject_invalid_unsigned_indices<const LANES: usize>() {
+                    let indices: [$ty; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 0,
+                        1 => 1,
+                        2 => 2,
+                        3 => <$ty>::MAX,
+                        _ => <$ty>::MAX - 1,
+                    });
+                    let enabled: [bool; LANES] =
+                        core::array::from_fn(|lane| lane % 2 == 0);
+                    let values: [i32; LANES] =
+                        core::array::from_fn(|lane| lane as i32 + 10);
+                    let table = [101_i32, 202, 303];
+                    let fallback = Simd::<i32, LANES>::splat(-99);
+                    let index_vector = Simd::from_array(indices);
+                    let enable = Mask::from_array(enabled);
+
+                    let gathered = Simd::<i32, LANES>::gather_select_index(
+                        &table,
+                        enable,
+                        index_vector,
+                        fallback,
+                    );
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| {
+                        if enabled[lane] {
+                            usize::try_from(indices[lane])
+                                .ok()
+                                .filter(|&index| index < table.len())
+                                .map(|index| table[index])
+                                .unwrap_or(-99)
+                        } else {
+                            -99
+                        }
+                    });
+                    assert_eq!(gathered.to_array(), expected);
+
+                    let mut destination = [0_i32; 3];
+                    Simd::from_array(values).scatter_select_index(
+                        &mut destination,
+                        enable,
+                        index_vector,
+                    );
+                    let mut expected_destination = [0_i32; 3];
+                    for lane in 0..LANES {
+                        if enabled[lane] {
+                            if let Ok(index) = usize::try_from(indices[lane]) {
+                                if index < expected_destination.len() {
+                                    expected_destination[index] = values[lane];
+                                }
+                            }
+                        }
+                    }
+                    assert_eq!(destination, expected_destination);
+                }
+            }
+        }
+    };
+}
+
+signed_index_tests!(i8_indices, i8);
+signed_index_tests!(i16_indices, i16);
+signed_index_tests!(i32_indices, i32);
+signed_index_tests!(i64_indices, i64);
+signed_index_tests!(isize_indices, isize);
+
+unsigned_index_tests!(u8_indices, u8);
+unsigned_index_tests!(u16_indices, u16);
+unsigned_index_tests!(u32_indices, u32);
+unsigned_index_tests!(u64_indices, u64);
+unsigned_index_tests!(usize_indices, usize);
