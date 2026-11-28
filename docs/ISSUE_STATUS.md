@@ -146,4 +146,4 @@ Do not implement these as ad-hoc public API changes. Prepare separate proposals 
 - This inventory covers the **91 issues currently open upstream** at audit time, not every historical closed issue in the upstream repository.
 - The GitHub issue state and the fork implementation state are different things; this file records both rather than closing upstream issues.
 - A source-level method or test does not prove good machine code on every target. All **EXTERNAL / INVESTIGATE** items require current CI, compiler reproductions or benchmarks.
-- The audit was refreshed against fork commit `1f3acf4e14b3d99b966a0848006945efe6bad892`. Re-audit this file after substantial changes so statuses do not become stale.
+- The audit was refreshed against fork commit `53d09aa865c519dd130350ff5428efc1bc58badc`. Re-audit this file after substantial changes so statuses do not become stale.
