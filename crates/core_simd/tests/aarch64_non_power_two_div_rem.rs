@@ -19,7 +19,7 @@ macro_rules! signed_non_power_of_two_tests {
                     3 => <$ty>::MIN,
                     _ => <$ty>::MIN,
                 });
-                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match (lane + rotation) % 5 {
                     0 => <$ty>::MIN,
                     1 => <$ty>::MIN,
                     2 => <$ty>::MIN,
@@ -78,15 +78,15 @@ macro_rules! unsigned_non_power_of_two_tests {
         mod $module {
             use super::*;
 
-            fn check<const LANES: usize>() {
-                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+            fn check<const LANES: usize>(rotation: usize) {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match (lane + rotation) % 5 {
                     0 => <$ty>::MAX,
                     1 => <$ty>::MAX - 1,
                     2 => 17,
                     3 => 0,
                     _ => 42,
                 });
-                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match (lane + rotation) % 5 {
                     0 => <$ty>::MIN,
                     1 => 0,
                     2 => <$ty>::MAX,
@@ -127,12 +127,16 @@ macro_rules! unsigned_non_power_of_two_tests {
 
             #[test]
             fn three_lanes() {
-                check::<3>();
+                for rotation in 0..5 {
+                    check::<3>(rotation);
+                }
             }
 
             #[test]
             fn five_lanes() {
-                check::<5>();
+                for rotation in 0..5 {
+                    check::<5>(rotation);
+                }
             }
         }
     };
