@@ -1,6 +1,9 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{num::{SimdInt, SimdUint}, Simd};
+use core_simd::simd::{
+    Simd,
+    num::{SimdInt, SimdUint},
+};
 
 macro_rules! signed_endian_tests {
     ($module:ident, $ty:ty) => {
