@@ -872,21 +872,32 @@ macro_rules! impl_trait {
                 let invalid = rhs.simd_eq(Simd::splat(0))
                     | (self.simd_eq(Simd::splat(<$ty>::MIN))
                         & rhs.simd_eq(Simd::splat(-1)));
+                let minimum_divisor = rhs.simd_eq(Simd::splat(<$ty>::MIN));
+                let safe_rhs = (invalid | minimum_divisor).select(Simd::splat(1), rhs);
+
                 // LLVM has historically failed to lower simd_rem on AArch64
                 // non-power-of-two vectors when a divisor lane is MIN. Keep
-                // those lanes out of the vector remainder and evaluate only
-                // them with the scalar primitive below.
-                let scalar_lanes = rhs.simd_eq(Simd::splat(<$ty>::MIN)).to_array();
-                let safe_rhs = (invalid | rhs.simd_eq(Simd::splat(<$ty>::MIN)))
-                    .select(Simd::splat(1), rhs);
-                let vector_result = self % safe_rhs;
-                let result = Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
-                    if scalar_lanes[lane] {
-                        self.as_array()[lane] % rhs.as_array()[lane]
-                    } else {
-                        vector_result.as_array()[lane]
-                    }
-                }));
+                // that exceptional path local to the affected target/layout:
+                // other targets and power-of-two vectors retain the direct
+                // vector remainder implementation.
+                #[cfg(target_arch = "aarch64")]
+                let result = if N.is_power_of_two() {
+                    self % safe_rhs
+                } else {
+                    let vector_result = self % safe_rhs;
+                    let scalar_lanes = minimum_divisor.to_array();
+                    Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                        if scalar_lanes[lane] {
+                            self.as_array()[lane] % rhs.as_array()[lane]
+                        } else {
+                            vector_result.as_array()[lane]
+                        }
+                    }))
+                };
+
+                #[cfg(not(target_arch = "aarch64"))]
+                let result = self % safe_rhs;
+
                 invalid.select(fallback, result)
             }
 
