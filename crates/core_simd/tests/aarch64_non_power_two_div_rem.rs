@@ -17,7 +17,7 @@ macro_rules! signed_non_power_of_two_tests {
                     1 => -17,
                     2 => <$ty>::MAX,
                     3 => <$ty>::MIN,
-                    _ => 42,
+                    _ => <$ty>::MIN,
                 });
                 let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
                     0 => <$ty>::MIN,
