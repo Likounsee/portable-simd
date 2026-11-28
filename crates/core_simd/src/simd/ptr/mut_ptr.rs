@@ -1,4 +1,4 @@
-use crate::simd::{Mask, Simd, cmp::SimdPartialEq, num::SimdUint};
+use crate::simd::{Mask, Simd, cmp::SimdPartialEq, num::{SimdInt, SimdUint}};
 
 /// Operations on SIMD vectors of mutable pointers.
 pub impl(self) trait SimdMutPtr: Copy {
@@ -130,6 +130,10 @@ impl<T, const N: usize> SimdMutPtr for Simd<*mut T, N> {
 
     #[inline]
     fn wrapping_sub(self, count: Self::Usize) -> Self {
-        self.wrapping_offset(-count.cast::<isize>())
+        // A usize count may be larger than isize::MAX. Convert it with the
+        // scalar `as` semantics, then negate explicitly with wrapping behavior
+        // so the isize::MIN bit pattern never relies on overflowing unary negation.
+        let offset = count.cast::<isize>().overflowing_neg().0;
+        self.wrapping_offset(offset)
     }
 }
