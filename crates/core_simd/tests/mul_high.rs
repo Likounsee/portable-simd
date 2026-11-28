@@ -348,7 +348,6 @@ mod u64_edge_cases {
     }
 }
 
-
 // Exercise the complete Cartesian product of representative sign and width
 // boundaries for every integer width. The older lane-pattern tests paired only
 // a handful of operands; this matrix makes each boundary interact with every
@@ -446,7 +445,6 @@ unsigned_mul_high_boundary_matrix!(u16_boundary_matrix, u16, u32);
 unsigned_mul_high_boundary_matrix!(u32_boundary_matrix, u32, u64);
 unsigned_mul_high_boundary_matrix!(u64_boundary_matrix, u64, u128);
 unsigned_mul_high_boundary_matrix!(usize_boundary_matrix, usize, u128);
-
 
 // overflowing_mul on 64-bit lanes derives its overflow mask from the
 // high-half product. Check the same complete boundary matrix against the
