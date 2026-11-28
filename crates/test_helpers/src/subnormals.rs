@@ -104,6 +104,27 @@ mod tests {
     }
 
     #[test]
+    fn f32_subnormal_flush_covers_generated_mantissas() {
+        let mut state = 0x9e37_79b9_u32;
+        for _ in 0..256 {
+            // Deterministically sample the complete subnormal mantissa range.
+            // Keep the exponent zero and ensure the significand is nonzero.
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let mantissa = (state & 0x007f_ffff).max(1);
+
+            for sign in [0, 0x8000_0000] {
+                let bits = sign | mantissa;
+                let expected = if TARGET_FLUSHES_F32_SUBNORMALS {
+                    sign
+                } else {
+                    bits
+                };
+                assert_eq!(f32::from_bits(bits).flush().to_bits(), expected);
+            }
+        }
+    }
+
+    #[test]
     fn f32_normal_values_and_infinities_are_unchanged() {
         for value in [
             0.0_f32,
