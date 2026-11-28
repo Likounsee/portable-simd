@@ -108,7 +108,7 @@ macro_rules! signed_index_lane_tests {
                     let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
                         0 => 10,
                         1 => 30,
-                        3 => 20,
+                        4 => 20,
                         _ => -7,
                     });
                     assert_eq!(actual.to_array(), expected);
@@ -117,7 +117,7 @@ macro_rules! signed_index_lane_tests {
                     let expected_defaults: [i32; LANES] = core::array::from_fn(|lane| match lane {
                         0 => 10,
                         1 => 30,
-                        3 => 20,
+                        4 => 20,
                         _ => 0,
                     });
                     assert_eq!(defaults.to_array(), expected_defaults);
@@ -138,8 +138,11 @@ macro_rules! signed_index_lane_tests {
                     let fallback = Simd::<i32, LANES>::splat(-9);
                     let actual =
                         Simd::gather_select_index(&[10_i32, 20, 30], enable, indices, fallback);
-                    let expected: [i32; LANES] =
-                        core::array::from_fn(|lane| if lane == 0 { 10 } else { -9 });
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        4 => 20,
+                        _ => -9,
+                    });
                     assert_eq!(actual.to_array(), expected);
                 }
             }
@@ -169,7 +172,7 @@ macro_rules! unsigned_index_lane_tests {
                     let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
                         0 => 10,
                         1 => 30,
-                        3 => 20,
+                        4 => 20,
                         _ => -7,
                     });
                     assert_eq!(actual.to_array(), expected);
@@ -178,7 +181,7 @@ macro_rules! unsigned_index_lane_tests {
                     let expected_defaults: [i32; LANES] = core::array::from_fn(|lane| match lane {
                         0 => 10,
                         1 => 30,
-                        3 => 20,
+                        4 => 20,
                         _ => 0,
                     });
                     assert_eq!(defaults.to_array(), expected_defaults);
@@ -199,8 +202,11 @@ macro_rules! unsigned_index_lane_tests {
                     let fallback = Simd::<i32, LANES>::splat(-9);
                     let actual =
                         Simd::gather_select_index(&[10_i32, 20, 30], enable, indices, fallback);
-                    let expected: [i32; LANES] =
-                        core::array::from_fn(|lane| if lane == 0 { 10 } else { -9 });
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        4 => 20,
+                        _ => -9,
+                    });
                     assert_eq!(actual.to_array(), expected);
                 }
             }
