@@ -1245,22 +1245,50 @@ macro_rules! impl_trait {
 
             #[inline]
             fn from_be(self) -> Self {
-                Simd::<$ty, N>::from_array(self.to_array().map($ty::from_be))
+                #[cfg(target_endian = "little")]
+                {
+                    self.swap_bytes()
+                }
+                #[cfg(target_endian = "big")]
+                {
+                    self
+                }
             }
 
             #[inline]
             fn from_le(self) -> Self {
-                Simd::<$ty, N>::from_array(self.to_array().map($ty::from_le))
+                #[cfg(target_endian = "little")]
+                {
+                    self
+                }
+                #[cfg(target_endian = "big")]
+                {
+                    self.swap_bytes()
+                }
             }
 
             #[inline]
             fn to_be(self) -> Self {
-                Simd::<$ty, N>::from_array(self.to_array().map($ty::to_be))
+                #[cfg(target_endian = "little")]
+                {
+                    self.swap_bytes()
+                }
+                #[cfg(target_endian = "big")]
+                {
+                    self
+                }
             }
 
             #[inline]
             fn to_le(self) -> Self {
-                Simd::<$ty, N>::from_array(self.to_array().map($ty::to_le))
+                #[cfg(target_endian = "little")]
+                {
+                    self
+                }
+                #[cfg(target_endian = "big")]
+                {
+                    self.swap_bytes()
+                }
             }
 
             #[inline]
