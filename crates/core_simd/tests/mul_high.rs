@@ -213,3 +213,49 @@ mod isize_randomized {
         }
     }
 }
+
+
+macro_rules! signed_i64_mul_high_edge_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn signed_wide_mul_high_handles_extreme_sign_combinations<const LANES: usize>() {
+                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 8 {
+                        0 => <$ty>::MIN,
+                        1 => <$ty>::MIN,
+                        2 => <$ty>::MAX,
+                        3 => <$ty>::MAX,
+                        4 => -1,
+                        5 => 1,
+                        6 => 0,
+                        _ => <$ty>::MIN + 1,
+                    });
+                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 8 {
+                        0 => <$ty>::MIN,
+                        1 => -1,
+                        2 => <$ty>::MAX,
+                        3 => -1,
+                        4 => <$ty>::MAX,
+                        5 => <$ty>::MIN,
+                        6 => <$ty>::MIN,
+                        _ => <$ty>::MIN + 1,
+                    });
+
+                    let actual = Simd::<$ty, LANES>::from_array(lhs)
+                        .mul_high(Simd::from_array(rhs))
+                        .to_array();
+                    let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                        (((lhs[lane] as i128) * (rhs[lane] as i128)) >> <$ty>::BITS) as $ty
+                    });
+                    assert_eq!(actual, expected);
+                }
+            }
+        }
+    };
+}
+
+signed_i64_mul_high_edge_tests!(i64_edge_tests, i64);
+#[cfg(target_pointer_width = "64")]
+signed_i64_mul_high_edge_tests!(isize_edge_tests, isize);
