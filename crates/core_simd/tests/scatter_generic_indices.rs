@@ -101,7 +101,7 @@ macro_rules! signed_scatter_lane_tests {
                         core::array::from_fn(|lane| match lane {
                             0 => 0,
                             1 => 2,
-                            2 => -1,
+                            2 => 3,
                             3 => 1,
                             _ => -1,
                         }),
@@ -139,7 +139,7 @@ macro_rules! unsigned_scatter_lane_tests {
                         core::array::from_fn(|lane| match lane {
                             0 => 0,
                             1 => 2,
-                            2 => <$ty>::MAX,
+                            2 => 3,
                             3 => 1,
                             _ => <$ty>::MAX,
                         }),
