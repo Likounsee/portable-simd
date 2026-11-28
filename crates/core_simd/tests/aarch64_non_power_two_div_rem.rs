@@ -70,19 +70,6 @@ macro_rules! signed_non_power_of_two_tests {
                 }
             }
 
-            #[test]
-            fn six_lanes() {
-                for rotation in 0..5 {
-                    check::<6>(rotation);
-                }
-            }
-
-            #[test]
-            fn seven_lanes() {
-                for rotation in 0..5 {
-                    check::<7>(rotation);
-                }
-            }
 
             #[test]
             fn six_lanes() {
@@ -164,6 +151,20 @@ macro_rules! unsigned_non_power_of_two_tests {
             fn five_lanes() {
                 for rotation in 0..5 {
                     check::<5>(rotation);
+                }
+            }
+
+            #[test]
+            fn six_lanes() {
+                for rotation in 0..5 {
+                    check::<6>(rotation);
+                }
+            }
+
+            #[test]
+            fn seven_lanes() {
+                for rotation in 0..5 {
+                    check::<7>(rotation);
                 }
             }
         }
