@@ -1,5 +1,6 @@
 #![feature(portable_simd)]
 #![cfg(target_arch = "aarch64")]
+#![allow(unused_features)]
 
 use core_simd::simd::{
     Simd,
