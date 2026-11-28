@@ -77,9 +77,12 @@ jobs:
           # These are compile-only probes: no cross linker or target execution is
           # required, and the emitted LLVM IR/assembly can be compared directly.
           rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown loongarch64-unknown-linux-gnu
-          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --bin mask_ops_codegen -- --emit=asm=/tmp/mask-ops-aarch64.s,llvm-ir=/tmp/mask-ops-aarch64.ll
-          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --bin mask_ops_codegen -- -C target-feature=+simd128 --emit=asm=/tmp/mask-ops-wasm32-simd128.s,llvm-ir=/tmp/mask-ops-wasm32-simd128.ll
-          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target loongarch64-unknown-linux-gnu --release --bin mask_ops_codegen -- -C target-feature=+lsx --emit=asm=/tmp/mask-ops-loongarch64-lsx.s,llvm-ir=/tmp/mask-ops-loongarch64-lsx.ll
+          # Compile the exported probe functions as an rlib for cross targets.
+          # This emits optimized IR/assembly without requiring a target linker.
+          sed '/^fn main()/,$d' "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" > /tmp/core-simd-benchmark/src/lib.rs
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mask-ops-aarch64.s,llvm-ir=/tmp/mask-ops-aarch64.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/mask-ops-wasm32-simd128.s,llvm-ir=/tmp/mask-ops-wasm32-simd128.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target loongarch64-unknown-linux-gnu --release --lib -- -C target-feature=+lsx --emit=asm=/tmp/mask-ops-loongarch64-lsx.s,llvm-ir=/tmp/mask-ops-loongarch64-lsx.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin integer_endian_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/integer-endian-codegen.s,llvm-ir=/tmp/integer-endian-codegen.ll
 
           "$TARGET_DIR/release/masked_load_store"
