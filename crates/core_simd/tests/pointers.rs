@@ -551,3 +551,76 @@ fn wrapping_pointer_offsets_match_scalar_semantics_at_usize_boundaries() {
     });
     assert_eq!(actual_mut_sub, expected_mut_sub);
 }
+
+
+// Exercise wrapping pointer arithmetic for element sizes other than one byte.
+// The usize-to-isize conversion in the SIMD implementation must preserve the
+// scalar wrapping_add/wrapping_sub semantics even when scaling the offset by
+// the pointee size overflows the address width.
+fn assert_scaled_wrapping_offsets<T>() {
+    let addresses = [0, 3, isize::MAX as usize, usize::MAX];
+    let counts = [
+        0,
+        1,
+        (isize::MAX as usize).wrapping_add(1),
+        usize::MAX,
+    ];
+
+    let const_pointers =
+        Simd::<*const T, 4>::from_array(addresses.map(core::ptr::without_provenance::<T>));
+    let vector_counts = Simd::from_array(counts);
+
+    let actual_add = const_pointers.wrapping_add(vector_counts).addr().to_array();
+    let expected_add = core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<T>(addresses[lane])
+            .wrapping_add(counts[lane])
+            .addr()
+    });
+    assert_eq!(actual_add, expected_add);
+
+    let actual_sub = const_pointers.wrapping_sub(vector_counts).addr().to_array();
+    let expected_sub = core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<T>(addresses[lane])
+            .wrapping_sub(counts[lane])
+            .addr()
+    });
+    assert_eq!(actual_sub, expected_sub);
+
+    let mut_pointers =
+        Simd::<*mut T, 4>::from_array(addresses.map(core::ptr::without_provenance_mut::<T>));
+    let actual_mut_add = mut_pointers.wrapping_add(vector_counts).addr().to_array();
+    let expected_mut_add = core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<T>(addresses[lane])
+            .wrapping_add(counts[lane])
+            .addr()
+    });
+    assert_eq!(actual_mut_add, expected_mut_add);
+
+    let actual_mut_sub = mut_pointers.wrapping_sub(vector_counts).addr().to_array();
+    let expected_mut_sub = core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<T>(addresses[lane])
+            .wrapping_sub(counts[lane])
+            .addr()
+    });
+    assert_eq!(actual_mut_sub, expected_mut_sub);
+}
+
+#[test]
+fn scaled_wrapping_offsets_match_scalar_semantics_for_u16() {
+    assert_scaled_wrapping_offsets::<u16>();
+}
+
+#[test]
+fn scaled_wrapping_offsets_match_scalar_semantics_for_u32() {
+    assert_scaled_wrapping_offsets::<u32>();
+}
+
+#[test]
+fn scaled_wrapping_offsets_match_scalar_semantics_for_u64() {
+    assert_scaled_wrapping_offsets::<u64>();
+}
+
+#[test]
+fn scaled_wrapping_offsets_match_scalar_semantics_for_three_byte_arrays() {
+    assert_scaled_wrapping_offsets::<[u8; 3]>();
+}
