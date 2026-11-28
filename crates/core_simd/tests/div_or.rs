@@ -574,7 +574,6 @@ non_power_of_two_safe_unsigned_tests!(safe_u32, u32);
 non_power_of_two_safe_unsigned_tests!(safe_u64, u64);
 non_power_of_two_safe_unsigned_tests!(safe_usize, usize);
 
-
 // AArch64 LLVM has historically ICE'd while lowering simd_rem when a divisor
 // lane contains the signed minimum value in a non-power-of-two vector. The
 // safe wrapper must preserve the scalar result while keeping that lane out of
