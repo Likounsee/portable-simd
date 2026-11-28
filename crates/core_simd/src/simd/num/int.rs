@@ -1174,8 +1174,23 @@ macro_rules! impl_trait {
 
             #[inline]
             fn reduce_sum(self) -> Self::Scalar {
-                // Safety: `self` is an integer vector
-                unsafe { core::intrinsics::simd::simd_reduce_add_ordered(self, 0) }
+                // Integer addition is associative modulo the lane width, so the
+                // reduction may use any tree shape instead of a serial ordered fold.
+                #[cfg(miri)]
+                {
+                    return self
+                        .as_array()
+                        .iter()
+                        .copied()
+                        .fold(0, |sum, lane| sum.wrapping_add(lane));
+                }
+
+                #[cfg(not(miri))]
+                {
+                    // SAFETY: `self` is an integer vector; wrapping addition is
+                    // associative, so an unordered SIMD reduction preserves its result.
+                    unsafe { core::intrinsics::simd::simd_reduce_add_unordered(self) }
+                }
             }
 
             #[inline]
