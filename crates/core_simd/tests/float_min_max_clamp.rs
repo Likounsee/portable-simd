@@ -211,3 +211,68 @@ fn simd_min_and_max_keep_both_nan_lanes_nan() {
             .all(f64::is_nan)
     );
 }
+
+macro_rules! float_min_max_contract_tests {
+    ($module:ident, $ty:ty, $bits:ty, $nan:expr, $sign:expr) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn min_max_follow_documented_nan_and_zero_contract<const LANES: usize>() {
+                    let lhs_bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 8 {
+                        0 => $nan,
+                        1 => $sign,
+                        2 => 0,
+                        3 => <$ty>::NEG_INFINITY.to_bits(),
+                        4 => <$ty>::INFINITY.to_bits(),
+                        5 => (-3.0 as $ty).to_bits(),
+                        6 => (5.0 as $ty).to_bits(),
+                        _ => (2.0 as $ty).to_bits(),
+                    });
+                    let rhs_bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 8 {
+                        0 => (1.0 as $ty).to_bits(),
+                        1 => 0,
+                        2 => $sign,
+                        3 => (7.0 as $ty).to_bits(),
+                        4 => <$ty>::NEG_INFINITY.to_bits(),
+                        5 => $nan | $sign,
+                        6 => (4.0 as $ty).to_bits(),
+                        _ => $nan,
+                    });
+                    let lhs = lhs_bits.map(<$ty>::from_bits);
+                    let rhs = rhs_bits.map(<$ty>::from_bits);
+                    let actual_min = Simd::<$ty, LANES>::from_array(lhs)
+                        .simd_min(Simd::from_array(rhs))
+                        .to_bits()
+                        .to_array();
+                    let actual_max = Simd::<$ty, LANES>::from_array(lhs)
+                        .simd_max(Simd::from_array(rhs))
+                        .to_bits()
+                        .to_array();
+
+                    for lane in 0..LANES {
+                        if lhs[lane].is_nan() && rhs[lane].is_nan() {
+                            assert!(<$ty>::from_bits(actual_min[lane]).is_nan());
+                            assert!(<$ty>::from_bits(actual_max[lane]).is_nan());
+                        } else if lhs[lane].is_nan() {
+                            assert_eq!(actual_min[lane], rhs_bits[lane]);
+                            assert_eq!(actual_max[lane], rhs_bits[lane]);
+                        } else if rhs[lane].is_nan() {
+                            assert_eq!(actual_min[lane], lhs_bits[lane]);
+                            assert_eq!(actual_max[lane], lhs_bits[lane]);
+                        } else if lhs[lane] == 0.0 && rhs[lane] == 0.0 {
+                            assert_eq!(actual_min[lane] & !$sign, 0);
+                            assert_eq!(actual_max[lane] & !$sign, 0);
+                        } else {
+                            assert_eq!(actual_min[lane], lhs[lane].min(rhs[lane]).to_bits());
+                            assert_eq!(actual_max[lane], lhs[lane].max(rhs[lane]).to_bits());
+                        }
+                    }
+                }
+            }
+        }
+    };
+}
+
+float_min_max_contract_tests!(f32_contract, f32, u32, 0x7fc1_2345, 0x8000_0000);
+float_min_max_contract_tests!(f64_contract, f64, u64, 0x7ff8_1234_5678_9abc, 0x8000_0000_0000_0000);
