@@ -872,8 +872,7 @@ macro_rules! impl_trait {
                 let invalid = rhs.simd_eq(Simd::splat(0))
                     | (self.simd_eq(Simd::splat(<$ty>::MIN))
                         & rhs.simd_eq(Simd::splat(-1)));
-                let minimum_divisor = rhs.simd_eq(Simd::splat(<$ty>::MIN));
-                let safe_rhs = (invalid | minimum_divisor).select(Simd::splat(1), rhs);
+                let safe_rhs = invalid.select(Simd::splat(1), rhs);
 
                 // LLVM has historically failed to lower simd_rem on AArch64
                 // non-power-of-two vectors when a divisor lane is MIN. Keep
@@ -884,7 +883,10 @@ macro_rules! impl_trait {
                 let result = if N.is_power_of_two() {
                     self % safe_rhs
                 } else {
-                    let vector_result = self % safe_rhs;
+                    let minimum_divisor = rhs.simd_eq(Simd::splat(<$ty>::MIN));
+                    let safe_vector_rhs =
+                        (invalid | minimum_divisor).select(Simd::splat(1), rhs);
+                    let vector_result = self % safe_vector_rhs;
                     let scalar_lanes = minimum_divisor.to_array();
                     Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
                         if scalar_lanes[lane] {
