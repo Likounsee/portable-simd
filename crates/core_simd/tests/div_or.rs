@@ -573,3 +573,58 @@ non_power_of_two_safe_unsigned_tests!(safe_u16, u16);
 non_power_of_two_safe_unsigned_tests!(safe_u32, u32);
 non_power_of_two_safe_unsigned_tests!(safe_u64, u64);
 non_power_of_two_safe_unsigned_tests!(safe_usize, usize);
+
+
+// AArch64 LLVM has historically ICE'd while lowering simd_rem when a divisor
+// lane contains the signed minimum value in a non-power-of-two vector. The
+// safe wrapper must preserve the scalar result while keeping that lane out of
+// the vector remainder operation.
+macro_rules! signed_minimum_remainder_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            fn assert_minimum_divisor<const LANES: usize>() {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => <$ty>::MIN,
+                    1 => <$ty>::MIN,
+                    2 => 12,
+                    3 => 17,
+                    _ => -9,
+                });
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => <$ty>::MIN,
+                    1 => -1,
+                    2 => 0,
+                    3 => <$ty>::MIN,
+                    _ => 3,
+                });
+                let fallback = 77 as $ty;
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback)
+                });
+
+                let actual = Simd::<$ty, LANES>::from_array(lhs)
+                    .rem_or(Simd::from_array(rhs), Simd::splat(fallback));
+
+                assert_eq!(actual.to_array(), expected);
+            }
+
+            #[test]
+            fn three_lanes() {
+                assert_minimum_divisor::<3>();
+            }
+
+            #[test]
+            fn five_lanes() {
+                assert_minimum_divisor::<5>();
+            }
+        }
+    };
+}
+
+signed_minimum_remainder_tests!(signed_i8_minimum_divisor, i8);
+signed_minimum_remainder_tests!(signed_i16_minimum_divisor, i16);
+signed_minimum_remainder_tests!(signed_i32_minimum_divisor, i32);
+signed_minimum_remainder_tests!(signed_i64_minimum_divisor, i64);
+signed_minimum_remainder_tests!(signed_isize_minimum_divisor, isize);
