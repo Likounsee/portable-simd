@@ -113,6 +113,18 @@ macro_rules! signed_index_tests {
                     });
                     assert_eq!(gathered.to_array(), expected);
 
+                    let gathered_all =
+                        Simd::<i32, LANES>::gather_or_index(&table, index_vector, fallback);
+                    let expected_all: [i32; LANES] = core::array::from_fn(|lane| {
+                        indices[lane]
+                            .try_into()
+                            .ok()
+                            .filter(|&index: &usize| index < table.len())
+                            .map(|index| table[index])
+                            .unwrap_or(-99)
+                    });
+                    assert_eq!(gathered_all.to_array(), expected_all);
+
                     let mut destination = [0_i32; 3];
                     Simd::from_array(values).scatter_select_index(
                         &mut destination,
@@ -130,6 +142,18 @@ macro_rules! signed_index_tests {
                         }
                     }
                     assert_eq!(destination, expected_destination);
+
+                    let mut unmasked_destination = [0_i32; 3];
+                    Simd::from_array(values).scatter_index(&mut unmasked_destination, index_vector);
+                    let mut expected_unmasked = [0_i32; 3];
+                    for lane in 0..LANES {
+                        if let Ok(index) = usize::try_from(indices[lane]) {
+                            if index < expected_unmasked.len() {
+                                expected_unmasked[index] = values[lane];
+                            }
+                        }
+                    }
+                    assert_eq!(unmasked_destination, expected_unmasked);
                 }
             }
         }
@@ -178,6 +202,17 @@ macro_rules! unsigned_index_tests {
                     });
                     assert_eq!(gathered.to_array(), expected);
 
+                    let gathered_all =
+                        Simd::<i32, LANES>::gather_or_index(&table, index_vector, fallback);
+                    let expected_all: [i32; LANES] = core::array::from_fn(|lane| {
+                        usize::try_from(indices[lane])
+                            .ok()
+                            .filter(|&index| index < table.len())
+                            .map(|index| table[index])
+                            .unwrap_or(-99)
+                    });
+                    assert_eq!(gathered_all.to_array(), expected_all);
+
                     let mut destination = [0_i32; 3];
                     Simd::from_array(values).scatter_select_index(
                         &mut destination,
@@ -195,6 +230,18 @@ macro_rules! unsigned_index_tests {
                         }
                     }
                     assert_eq!(destination, expected_destination);
+
+                    let mut unmasked_destination = [0_i32; 3];
+                    Simd::from_array(values).scatter_index(&mut unmasked_destination, index_vector);
+                    let mut expected_unmasked = [0_i32; 3];
+                    for lane in 0..LANES {
+                        if let Ok(index) = usize::try_from(indices[lane]) {
+                            if index < expected_unmasked.len() {
+                                expected_unmasked[index] = values[lane];
+                            }
+                        }
+                    }
+                    assert_eq!(unmasked_destination, expected_unmasked);
                 }
             }
         }
