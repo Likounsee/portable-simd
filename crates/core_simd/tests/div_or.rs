@@ -627,3 +627,98 @@ signed_minimum_remainder_tests!(signed_i16_minimum_divisor, i16);
 signed_minimum_remainder_tests!(signed_i32_minimum_divisor, i32);
 signed_minimum_remainder_tests!(signed_i64_minimum_divisor, i64);
 signed_minimum_remainder_tests!(signed_isize_minimum_divisor, isize);
+
+
+// AArch64 has a compiler-lowering workaround for non-power-of-two div/rem
+// shapes. Keep power-of-two operator cases covered separately so they can use
+// the vector intrinsic path without losing scalar edge-case semantics.
+#[cfg(target_arch = "aarch64")]
+mod aarch64_operator_divrem {
+    use super::*;
+
+    macro_rules! signed_operator_tests {
+        ($module:ident, $ty:ty) => {
+            mod $module {
+                use super::*;
+
+                test_helpers::test_lanes! {
+                    fn signed_divrem_operators_match_scalar<const LANES: usize>() {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                            0 => <$ty>::MIN,
+                            1 => <$ty>::MAX,
+                            2 => -21,
+                            3 => 21,
+                            _ => -7,
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                            0 => -1,
+                            1 => 3,
+                            2 => 4,
+                            3 => -3,
+                            _ => 2,
+                        });
+                        let expected_div: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].checked_div(rhs[lane]).unwrap_or(<$ty>::MIN)
+                        });
+                        let expected_rem: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].checked_rem(rhs[lane]).unwrap_or(0)
+                        });
+
+                        let lhs = Simd::<$ty, LANES>::from_array(lhs);
+                        let rhs = Simd::<$ty, LANES>::from_array(rhs);
+                        assert_eq!((lhs / rhs).to_array(), expected_div);
+                        assert_eq!((lhs % rhs).to_array(), expected_rem);
+                    }
+                }
+            }
+        };
+    }
+
+    macro_rules! unsigned_operator_tests {
+        ($module:ident, $ty:ty) => {
+            mod $module {
+                use super::*;
+
+                test_helpers::test_lanes! {
+                    fn unsigned_divrem_operators_match_scalar<const LANES: usize>() {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                            0 => <$ty>::MAX,
+                            1 => 0,
+                            2 => 21,
+                            3 => 99,
+                            _ => 7,
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                            0 => 2,
+                            1 => 3,
+                            2 => 4,
+                            3 => 9,
+                            _ => 2,
+                        });
+                        let expected_div: [$ty; LANES] =
+                            core::array::from_fn(|lane| lhs[lane] / rhs[lane]);
+                        let expected_rem: [$ty; LANES] =
+                            core::array::from_fn(|lane| lhs[lane] % rhs[lane]);
+
+                        let lhs = Simd::<$ty, LANES>::from_array(lhs);
+                        let rhs = Simd::<$ty, LANES>::from_array(rhs);
+                        assert_eq!((lhs / rhs).to_array(), expected_div);
+                        assert_eq!((lhs % rhs).to_array(), expected_rem);
+                    }
+                }
+            }
+        };
+    }
+
+    signed_operator_tests!(signed_i8, i8);
+    signed_operator_tests!(signed_i16, i16);
+    signed_operator_tests!(signed_i32, i32);
+    signed_operator_tests!(signed_i64, i64);
+    signed_operator_tests!(signed_isize, isize);
+
+    unsigned_operator_tests!(unsigned_u8, u8);
+    unsigned_operator_tests!(unsigned_u16, u16);
+    unsigned_operator_tests!(unsigned_u32, u32);
+    unsigned_operator_tests!(unsigned_u64, u64);
+    unsigned_operator_tests!(unsigned_usize, usize);
+}
