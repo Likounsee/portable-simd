@@ -146,7 +146,7 @@ macro_rules! signed_index_tests {
                     Simd::from_array(values).scatter_index(&mut unmasked_destination, index_vector);
                     let mut expected_unmasked = [0_i32; 3];
                     for lane in 0..LANES {
-                        if let Ok(index) = usize::try_from(indices[lane]) {
+                        if let Some(index) = usize::try_from(indices[lane]).ok() {
                             if index < expected_unmasked.len() {
                                 expected_unmasked[index] = values[lane];
                             }
@@ -221,7 +221,7 @@ macro_rules! unsigned_index_tests {
                     let mut expected_destination = [0_i32; 3];
                     for lane in 0..LANES {
                         if enabled[lane] {
-                            if let Ok(index) = usize::try_from(indices[lane]) {
+                            if let Some(index) = usize::try_from(indices[lane]).ok() {
                                 if index < expected_destination.len() {
                                     expected_destination[index] = values[lane];
                                 }
@@ -234,7 +234,7 @@ macro_rules! unsigned_index_tests {
                     Simd::from_array(values).scatter_index(&mut unmasked_destination, index_vector);
                     let mut expected_unmasked = [0_i32; 3];
                     for lane in 0..LANES {
-                        if let Ok(index) = usize::try_from(indices[lane]) {
+                        if let Some(index) = usize::try_from(indices[lane]).ok() {
                             if index < expected_unmasked.len() {
                                 expected_unmasked[index] = values[lane];
                             }
