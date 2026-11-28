@@ -122,10 +122,14 @@ macro_rules! unsigned_non_power_of_two_tests {
             }
 
             #[test]
-            fn three_lanes() { check::<3>(); }
+            fn three_lanes() {
+                check::<3>();
+            }
 
             #[test]
-            fn five_lanes() { check::<5>(); }
+            fn five_lanes() {
+                check::<5>();
+            }
         }
     };
 }
