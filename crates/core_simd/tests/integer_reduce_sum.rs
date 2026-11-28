@@ -24,7 +24,7 @@ macro_rules! signed_reduce_sum_tests {
                     });
                     let expected = values
                         .into_iter()
-                        .fold(0, |sum, value| sum.wrapping_add(value));
+                        .fold(0 as $ty, |sum, value| sum.wrapping_add(value));
 
                     assert_eq!(
                         Simd::<$ty, LANES>::from_array(values).reduce_sum(),

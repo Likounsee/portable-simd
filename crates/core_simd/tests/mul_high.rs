@@ -214,7 +214,6 @@ mod isize_randomized {
     }
 }
 
-
 macro_rules! signed_i64_mul_high_edge_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
