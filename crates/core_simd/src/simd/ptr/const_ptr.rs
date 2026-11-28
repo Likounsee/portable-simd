@@ -1,4 +1,8 @@
-use crate::simd::{Mask, Simd, cmp::SimdPartialEq, num::{SimdInt, SimdUint}};
+use crate::simd::{
+    Mask, Simd,
+    cmp::SimdPartialEq,
+    num::{SimdInt, SimdUint},
+};
 
 /// Operations on SIMD vectors of constant pointers.
 pub impl(self) trait SimdConstPtr: Copy {

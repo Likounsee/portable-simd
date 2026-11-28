@@ -90,7 +90,6 @@ test_helpers::test_lanes! {
     }
 }
 
-
 macro_rules! signed_scatter_lane_tests {
     ($module:ident, $ty:ty) => {
         mod $module {

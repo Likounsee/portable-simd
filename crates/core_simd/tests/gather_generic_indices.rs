@@ -86,7 +86,6 @@ fn generic_gather_select_masks_invalid_pointer_sized_indices() {
     );
 }
 
-
 macro_rules! signed_index_lane_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
