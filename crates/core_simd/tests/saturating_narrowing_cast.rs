@@ -117,23 +117,25 @@ fn exhaustive_u16_saturating_narrowing_matches_scalar_reference() {
 #[test]
 fn exhaustive_i16x4_saturating_narrowing_matches_scalar_reference() {
     for base in (i16::MIN as i32..=i16::MAX as i32).step_by(4) {
-        let input = Simd::<i16, 4>::from_array(core::array::from_fn(|lane| {
-            (base + lane as i32) as i16
-        }));
+        let input =
+            Simd::<i16, 4>::from_array(core::array::from_fn(|lane| (base + lane as i32) as i16));
         let values = input.to_array();
 
         let signed: Simd<i8, 4> = input
             .simd_clamp(Simd::splat(i8::MIN as i16), Simd::splat(i8::MAX as i16))
             .cast();
-        let signed_expected =
-            values.map(|value| value.clamp(i8::MIN as i16, i8::MAX as i16) as i8);
+        let signed_expected = values.map(|value| value.clamp(i8::MIN as i16, i8::MAX as i16) as i8);
         assert_eq!(signed.to_array(), signed_expected, "i16x4 input={values:?}");
 
         let unsigned: Simd<u8, 4> = input
             .simd_clamp(Simd::splat(0), Simd::splat(u8::MAX as i16))
             .cast();
         let unsigned_expected = values.map(|value| value.clamp(0, u8::MAX as i16) as u8);
-        assert_eq!(unsigned.to_array(), unsigned_expected, "i16x4 input={values:?}");
+        assert_eq!(
+            unsigned.to_array(),
+            unsigned_expected,
+            "i16x4 input={values:?}"
+        );
     }
 }
 
@@ -141,15 +143,18 @@ fn exhaustive_i16x4_saturating_narrowing_matches_scalar_reference() {
 #[test]
 fn exhaustive_u16x4_saturating_narrowing_matches_scalar_reference() {
     for base in (0_u32..=u16::MAX as u32).step_by(4) {
-        let input = Simd::<u16, 4>::from_array(core::array::from_fn(|lane| {
-            (base + lane as u32) as u16
-        }));
+        let input =
+            Simd::<u16, 4>::from_array(core::array::from_fn(|lane| (base + lane as u32) as u16));
         let values = input.to_array();
 
         let narrowed: Simd<u8, 4> = input
             .simd_clamp(Simd::splat(0), Simd::splat(u8::MAX as u16))
             .cast();
         let expected = values.map(|value| value.min(u8::MAX as u16) as u8);
-        assert_eq!(narrowed.to_array(), expected, "u16x4 input={values:?}");
+        assert_eq!(
+            narrowed.to_array(),
+            expected,
+            "u16x4 input={values:?}"
+        );
     }
 }
