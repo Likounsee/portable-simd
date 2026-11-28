@@ -81,7 +81,7 @@ mod tests {
 
     #[test]
     fn f32_subnormals_follow_target_flush_behavior() {
-        for bits in [1_u32, 0x007f_ffff] {
+        for bits in [1_u32, 2, 0x003f_ffff, 0x007f_fffe, 0x007f_ffff] {
             let positive = f32::from_bits(bits);
             let negative = f32::from_bits(bits | (1 << 31));
 
