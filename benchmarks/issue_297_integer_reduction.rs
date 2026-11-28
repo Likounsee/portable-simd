@@ -21,7 +21,7 @@ use std::{
 };
 
 const LANES: usize = 8;
-const ITERATIONS: u32 = 200;
+const ITERATIONS: u32 = 40;
 
 fn scalar_u64(values: &[u64]) -> u64 {
     values.iter().copied().fold(0, u64::wrapping_add)
@@ -84,7 +84,7 @@ fn reduce_each_f64(values: &[f64]) -> f64 {
 }
 
 const SAMPLES: usize = 5;
-const WARMUP_ITERATIONS: u32 = 10;
+const WARMUP_ITERATIONS: u32 = 3;
 
 type Reduction<T> = fn(&[T]) -> T;
 
@@ -142,10 +142,12 @@ fn main() {
     assert_eq!(scalar_u64(&u64_values), reduce_each_u64(&u64_values));
     assert_eq!(scalar_i64(&i64_values), simd_accumulate_i64(&i64_values));
     assert_eq!(scalar_i64(&i64_values), reduce_each_i64(&i64_values));
-    // Floating-point reduction order differs between scalar and SIMD strategies;
-    // only check that these finite inputs produce finite results, not bitwise parity.
-    assert!(simd_accumulate_f64(&f64_values).is_finite());
-    assert!(reduce_each_f64(&f64_values).is_finite());
+    // These inputs are consecutive integers whose total and every partial
+    // sum remain below 2^53. All three accumulation orders are therefore exact
+    // in f64, so equality is a valid correctness check for this benchmark data.
+    let scalar_f64_result = scalar_f64(&f64_values);
+    assert_eq!(simd_accumulate_f64(&f64_values), scalar_f64_result);
+    assert_eq!(reduce_each_f64(&f64_values), scalar_f64_result);
 
     println!("portable-simd issue #297: integer/floating reduction strategies");
     println!(
