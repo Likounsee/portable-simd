@@ -628,7 +628,6 @@ signed_minimum_remainder_tests!(signed_i32_minimum_divisor, i32);
 signed_minimum_remainder_tests!(signed_i64_minimum_divisor, i64);
 signed_minimum_remainder_tests!(signed_isize_minimum_divisor, isize);
 
-
 // AArch64 has a compiler-lowering workaround for non-power-of-two div/rem
 // shapes. Keep power-of-two operator cases covered separately so they can use
 // the vector intrinsic path without losing scalar edge-case semantics.
