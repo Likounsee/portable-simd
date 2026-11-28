@@ -42,7 +42,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
-        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs
+        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs
       - name: Build and inspect benchmarks through Cargo
         run: |
           # Compile the diagnostic programs as binaries in an external Cargo
@@ -53,6 +53,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/benchmarks/gather_unchecked.rs" /tmp/core-simd-benchmark/src/bin/gather_unchecked.rs
           cp "$GITHUB_WORKSPACE/benchmarks/issue_297_integer_reduction.rs" /tmp/core-simd-benchmark/src/bin/issue_297_integer_reduction.rs
           cp "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" /tmp/core-simd-benchmark/src/bin/mask_ops_codegen.rs
+          cp "$GITHUB_WORKSPACE/benchmarks/integer_endian_codegen.rs" /tmp/core-simd-benchmark/src/bin/integer_endian_codegen.rs
           cp "$GITHUB_WORKSPACE/benchmarks/scatter_f64x8_lto.rs" /tmp/core-simd-benchmark/src/bin/scatter_f64x8_lto.rs
           cat > /tmp/core-simd-benchmark/Cargo.toml <<TOML
           [package]
@@ -71,10 +72,12 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin gather_unchecked -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/gather-unchecked.s,llvm-ir=/tmp/gather-unchecked.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_297_integer_reduction -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-297-integer-reduction.s,llvm-ir=/tmp/issue-297-integer-reduction.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin mask_ops_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/mask-ops-codegen.s,llvm-ir=/tmp/mask-ops-codegen.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin integer_endian_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/integer-endian-codegen.s,llvm-ir=/tmp/integer-endian-codegen.ll
 
           "$TARGET_DIR/release/masked_load_store"
           "$TARGET_DIR/release/gather_unchecked"
           "$TARGET_DIR/release/mask_ops_codegen"
+          "$TARGET_DIR/release/integer_endian_codegen"
 
           # Build the historical f64x8 scatter_select shape in a separate
           # package whose release profile enables fat LTO for all dependencies.
@@ -121,6 +124,8 @@ jobs:
             /tmp/issue-297-integer-reduction.ll
             /tmp/mask-ops-codegen.s
             /tmp/mask-ops-codegen.ll
+            /tmp/integer-endian-codegen.s
+            /tmp/integer-endian-codegen.ll
             /tmp/scatter-f64x8-lto.s
           if-no-files-found: warn
           retention-days: 14
