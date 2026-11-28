@@ -80,7 +80,7 @@ jobs:
           # The original LLVM 14 failure cannot be recreated with today's
           # compiler, but this keeps the release/LTO path in the regression matrix.
           LTO_TARGET_DIR="$RUNNER_TEMP/core-simd-benchmark-lto-target"
-          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$LTO_TARGET_DIR" --release --bin scatter_f64x8_lto -- -C target-cpu=x86-64 -C target-feature=+sse2 -C lto=fat -C codegen-units=1
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$LTO_TARGET_DIR" --release --bin scatter_f64x8_lto -- -C target-cpu=x86-64 -C target-feature=+sse2 -C embed-bitcode=yes -C lto=fat -C codegen-units=1
           "$LTO_TARGET_DIR/release/scatter_f64x8_lto"
 
           AVX2_TARGET_DIR="$RUNNER_TEMP/core-simd-benchmark-avx2-target"
