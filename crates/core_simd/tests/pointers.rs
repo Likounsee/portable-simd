@@ -607,6 +607,33 @@ fn assert_scaled_wrapping_offsets<T, const LANES: usize>() {
             .addr()
     });
     assert_eq!(actual_mut_sub, expected_mut_sub);
+
+    // Keep the signed-offset API under the same element-size and address
+    // boundary matrix. This catches regressions that usize-based add/sub
+    // tests cannot detect in the isize conversion path.
+    let offsets: [isize; LANES] = core::array::from_fn(|lane| match lane % 4 {
+        0 => 0,
+        1 => 1,
+        2 => isize::MAX,
+        _ => isize::MIN,
+    });
+    let vector_offsets = Simd::from_array(offsets);
+
+    let actual_offset = const_pointers.wrapping_offset(vector_offsets).addr().to_array();
+    let expected_offset = core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<T>(addresses[lane])
+            .wrapping_offset(offsets[lane])
+            .addr()
+    });
+    assert_eq!(actual_offset, expected_offset);
+
+    let actual_mut_offset = mut_pointers.wrapping_offset(vector_offsets).addr().to_array();
+    let expected_mut_offset = core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<T>(addresses[lane])
+            .wrapping_offset(offsets[lane])
+            .addr()
+    });
+    assert_eq!(actual_mut_offset, expected_mut_offset);
 }
 
 macro_rules! scaled_pointer_offset_tests {
