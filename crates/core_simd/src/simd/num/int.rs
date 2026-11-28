@@ -682,7 +682,7 @@ macro_rules! overflowing_mul_impl {
     ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, wide64) => {{
         let low = $lhs * $rhs;
         let high = mul_high_impl!($ty, $wide, $lanes, $lhs, $rhs, wide64);
-        let sign_extension = low >> Simd::<$ty, $lanes>::splat(<$ty>::BITS - 1);
+        let sign_extension = low >> Simd::<$ty, $lanes>::splat(<$ty>::BITS as $ty - 1);
         (low, high.simd_ne(sign_extension))
     }};
 }
