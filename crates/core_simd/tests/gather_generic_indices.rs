@@ -98,7 +98,8 @@ macro_rules! signed_index_lane_tests {
                             0 => 0,
                             1 => 2,
                             2 => -1,
-                            3 => 1,
+                            3 => 3,
+                            4 => 1,
                             _ => -1,
                         }),
                     );
@@ -128,7 +129,8 @@ macro_rules! signed_index_lane_tests {
                             0 => 0,
                             1 => 2,
                             2 => -1,
-                            3 => 1,
+                            3 => 3,
+                            4 => 1,
                             _ => -1,
                         }),
                     );
@@ -157,7 +159,8 @@ macro_rules! unsigned_index_lane_tests {
                             0 => 0,
                             1 => 2,
                             2 => <$ty>::MAX,
-                            3 => 1,
+                            3 => 3,
+                            4 => 1,
                             _ => <$ty>::MAX,
                         }),
                     );
@@ -187,7 +190,8 @@ macro_rules! unsigned_index_lane_tests {
                             0 => 0,
                             1 => 2,
                             2 => <$ty>::MAX,
-                            3 => 1,
+                            3 => 3,
+                            4 => 1,
                             _ => <$ty>::MAX,
                         }),
                     );
