@@ -70,7 +70,6 @@ macro_rules! signed_non_power_of_two_tests {
                 }
             }
 
-
             #[test]
             fn six_lanes() {
                 for rotation in 0..5 {
