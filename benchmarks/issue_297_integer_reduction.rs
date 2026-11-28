@@ -78,11 +78,9 @@ fn simd_accumulate_f64(values: &[f64]) -> f64 {
 
 fn reduce_each_f64(values: &[f64]) -> f64 {
     assert_eq!(values.len() % LANES, 0);
-    values
-        .chunks_exact(LANES)
-        .fold(0.0, |sum, chunk| {
-            sum + Simd::<f64, LANES>::from_array(chunk.try_into().unwrap()).reduce_sum()
-        })
+    values.chunks_exact(LANES).fold(0.0, |sum, chunk| {
+        sum + Simd::<f64, LANES>::from_array(chunk.try_into().unwrap()).reduce_sum()
+    })
 }
 
 const SAMPLES: usize = 5;
@@ -98,11 +96,7 @@ fn elapsed<T: Copy>(values: &[T], operation: Reduction<T>) -> Duration {
     start.elapsed()
 }
 
-fn benchmark<T: Copy>(
-    title: &str,
-    values: &[T],
-    strategies: [(&str, Reduction<T>); 3],
-) {
+fn benchmark<T: Copy>(title: &str, values: &[T], strategies: [(&str, Reduction<T>); 3]) {
     // Warm up every implementation before collecting measurements.
     for (_, operation) in strategies.iter().copied() {
         for _ in 0..WARMUP_ITERATIONS {
@@ -154,20 +148,35 @@ fn main() {
     assert!(reduce_each_f64(&f64_values).is_finite());
 
     println!("portable-simd issue #297: integer/floating reduction strategies");
-    println!("elements={}, lanes={LANES}, iterations={ITERATIONS}", u64_values.len());
-    benchmark("u64", &u64_values, [
-        ("scalar", scalar_u64),
-        ("SIMD accumulate + reduce", simd_accumulate_u64),
-        ("reduce each vector", reduce_each_u64),
-    ]);
-    benchmark("i64", &i64_values, [
-        ("scalar", scalar_i64),
-        ("SIMD accumulate + reduce", simd_accumulate_i64),
-        ("reduce each vector", reduce_each_i64),
-    ]);
-    benchmark("f64", &f64_values, [
-        ("scalar", scalar_f64),
-        ("SIMD accumulate + reduce", simd_accumulate_f64),
-        ("reduce each vector", reduce_each_f64),
-    ]);
+    println!(
+        "elements={}, lanes={LANES}, iterations={ITERATIONS}",
+        u64_values.len()
+    );
+    benchmark(
+        "u64",
+        &u64_values,
+        [
+            ("scalar", scalar_u64),
+            ("SIMD accumulate + reduce", simd_accumulate_u64),
+            ("reduce each vector", reduce_each_u64),
+        ],
+    );
+    benchmark(
+        "i64",
+        &i64_values,
+        [
+            ("scalar", scalar_i64),
+            ("SIMD accumulate + reduce", simd_accumulate_i64),
+            ("reduce each vector", reduce_each_i64),
+        ],
+    );
+    benchmark(
+        "f64",
+        &f64_values,
+        [
+            ("scalar", scalar_f64),
+            ("SIMD accumulate + reduce", simd_accumulate_f64),
+            ("reduce each vector", reduce_each_f64),
+        ],
+    );
 }
