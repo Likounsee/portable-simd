@@ -553,21 +553,27 @@ fn wrapping_pointer_offsets_match_scalar_semantics_at_usize_boundaries() {
 }
 
 
-// Exercise wrapping pointer arithmetic for element sizes other than one byte.
-// The usize-to-isize conversion in the SIMD implementation must preserve the
-// scalar wrapping_add/wrapping_sub semantics even when scaling the offset by
-// the pointee size overflows the address width.
-fn assert_scaled_wrapping_offsets<T>() {
-    let addresses = [0, 3, isize::MAX as usize, usize::MAX];
-    let counts = [
-        0,
-        1,
-        (isize::MAX as usize).wrapping_add(1),
-        usize::MAX,
-    ];
+
+ // Exercise wrapping pointer arithmetic for element sizes other than one byte.
+ // The usize-to-isize conversion in the SIMD implementation must preserve the
+ // scalar wrapping_add/wrapping_sub semantics even when scaling the offset by
+ // the pointee size overflows the address width.
+fn assert_scaled_wrapping_offsets<T, const LANES: usize>() {
+    let addresses: [usize; LANES] = core::array::from_fn(|lane| match lane % 4 {
+        0 => 0,
+        1 => 3,
+        2 => isize::MAX as usize,
+        _ => usize::MAX,
+    });
+    let counts: [usize; LANES] = core::array::from_fn(|lane| match lane % 4 {
+        0 => 0,
+        1 => 1,
+        2 => (isize::MAX as usize).wrapping_add(1),
+        _ => usize::MAX,
+    });
 
     let const_pointers =
-        Simd::<*const T, 4>::from_array(addresses.map(core::ptr::without_provenance::<T>));
+        Simd::<*const T, LANES>::from_array(addresses.map(core::ptr::without_provenance::<T>));
     let vector_counts = Simd::from_array(counts);
 
     let actual_add = const_pointers.wrapping_add(vector_counts).addr().to_array();
@@ -587,7 +593,7 @@ fn assert_scaled_wrapping_offsets<T>() {
     assert_eq!(actual_sub, expected_sub);
 
     let mut_pointers =
-        Simd::<*mut T, 4>::from_array(addresses.map(core::ptr::without_provenance_mut::<T>));
+        Simd::<*mut T, LANES>::from_array(addresses.map(core::ptr::without_provenance_mut::<T>));
     let actual_mut_add = mut_pointers.wrapping_add(vector_counts).addr().to_array();
     let expected_mut_add = core::array::from_fn(|lane| {
         core::ptr::without_provenance_mut::<T>(addresses[lane])
@@ -605,22 +611,23 @@ fn assert_scaled_wrapping_offsets<T>() {
     assert_eq!(actual_mut_sub, expected_mut_sub);
 }
 
-#[test]
-fn scaled_wrapping_offsets_match_scalar_semantics_for_u16() {
-    assert_scaled_wrapping_offsets::<u16>();
+macro_rules! scaled_pointer_offset_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            #[test]
+            fn odd_lane_counts_match_scalar_semantics() {
+                assert_scaled_wrapping_offsets::<$ty, 3>();
+                assert_scaled_wrapping_offsets::<$ty, 5>();
+                assert_scaled_wrapping_offsets::<$ty, 6>();
+                assert_scaled_wrapping_offsets::<$ty, 7>();
+            }
+        }
+    };
 }
 
-#[test]
-fn scaled_wrapping_offsets_match_scalar_semantics_for_u32() {
-    assert_scaled_wrapping_offsets::<u32>();
-}
-
-#[test]
-fn scaled_wrapping_offsets_match_scalar_semantics_for_u64() {
-    assert_scaled_wrapping_offsets::<u64>();
-}
-
-#[test]
-fn scaled_wrapping_offsets_match_scalar_semantics_for_three_byte_arrays() {
-    assert_scaled_wrapping_offsets::<[u8; 3]>();
-}
+scaled_pointer_offset_tests!(scaled_u16, u16);
+scaled_pointer_offset_tests!(scaled_u32, u32);
+scaled_pointer_offset_tests!(scaled_u64, u64);
+scaled_pointer_offset_tests!(scaled_three_byte_array, [u8; 3]);
