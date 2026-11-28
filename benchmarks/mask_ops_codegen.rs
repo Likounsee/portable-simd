@@ -13,8 +13,10 @@ pub fn mask_ops_codegen(a: u64, b: u64, c: u64) -> [i32; 8] {
 }
 
 #[inline(never)]
+/// # Safety
+/// Every lane in `a`, `b`, and `c` must be either zero or all ones.
 #[unsafe(no_mangle)]
-pub fn mask_fullwidth_ops_codegen(
+pub unsafe fn mask_fullwidth_ops_codegen(
     a: Simd<i32, 8>,
     b: Simd<i32, 8>,
     c: Simd<i32, 8>,
@@ -42,7 +44,8 @@ fn main() {
         let a = Mask::<i32, 8>::from_bitmask(value & 0xff).to_simd();
         let b = Mask::<i32, 8>::from_bitmask(value.rotate_left(17) & 0xff).to_simd();
         let c = Mask::<i32, 8>::from_bitmask(value.rotate_right(11) & 0xff).to_simd();
-        let fullwidth = mask_fullwidth_ops_codegen(a, b, c);
+        // SAFETY: all three vectors were created from valid `Mask` values.
+        let fullwidth = unsafe { mask_fullwidth_ops_codegen(a, b, c) };
         checksum = checksum.wrapping_add(fullwidth.into_iter().map(i64::from).sum::<i64>());
     }
     println!("{checksum}");
