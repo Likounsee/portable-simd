@@ -554,7 +554,7 @@ fn wrapping_pointer_offsets_match_scalar_semantics_at_usize_boundaries() {
 
 
 
- // Exercise wrapping pointer arithmetic for element sizes other than one byte.
+// Exercise wrapping pointer arithmetic for element sizes other than one byte.
  // The usize-to-isize conversion in the SIMD implementation must preserve the
  // scalar wrapping_add/wrapping_sub semantics even when scaling the offset by
  // the pointee size overflows the address width.
