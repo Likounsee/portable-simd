@@ -347,3 +347,102 @@ mod u64_edge_cases {
         }
     }
 }
+
+
+// Exercise the complete Cartesian product of representative sign and width
+// boundaries for every integer width. The older lane-pattern tests paired only
+// a handful of operands; this matrix makes each boundary interact with every
+// other boundary, independent of the vector's lane count.
+macro_rules! signed_mul_high_boundary_matrix {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn every_signed_boundary_pair_matches_wide_product<const LANES: usize>() {
+                    const VALUES: [$ty; 8] = [
+                        <$ty>::MIN,
+                        <$ty>::MIN + 1,
+                        -2,
+                        -1,
+                        0,
+                        1,
+                        <$ty>::MAX - 1,
+                        <$ty>::MAX,
+                    ];
+
+                    for base in (0..VALUES.len() * VALUES.len()).step_by(LANES) {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[((base + lane) % 64) / VALUES.len()]
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[(base + lane) % VALUES.len()]
+                        });
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(actual, expected,
+                            "signed boundary matrix: LANES={LANES}, base={base}");
+                    }
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_mul_high_boundary_matrix {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn every_unsigned_boundary_pair_matches_wide_product<const LANES: usize>() {
+                    const VALUES: [$ty; 8] = [
+                        0,
+                        1,
+                        2,
+                        <$ty>::MAX / 2,
+                        <$ty>::MAX / 2 + 1,
+                        <$ty>::MAX - 1,
+                        <$ty>::MAX - 2,
+                        <$ty>::MAX,
+                    ];
+
+                    for base in (0..VALUES.len() * VALUES.len()).step_by(LANES) {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[((base + lane) % 64) / VALUES.len()]
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[(base + lane) % VALUES.len()]
+                        });
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(actual, expected,
+                            "unsigned boundary matrix: LANES={LANES}, base={base}");
+                    }
+                }
+            }
+        }
+    };
+}
+
+signed_mul_high_boundary_matrix!(i8_boundary_matrix, i8, i16);
+signed_mul_high_boundary_matrix!(i16_boundary_matrix, i16, i32);
+signed_mul_high_boundary_matrix!(i32_boundary_matrix, i32, i64);
+signed_mul_high_boundary_matrix!(i64_boundary_matrix, i64, i128);
+signed_mul_high_boundary_matrix!(isize_boundary_matrix, isize, i128);
+
+unsigned_mul_high_boundary_matrix!(u8_boundary_matrix, u8, u16);
+unsigned_mul_high_boundary_matrix!(u16_boundary_matrix, u16, u32);
+unsigned_mul_high_boundary_matrix!(u32_boundary_matrix, u32, u64);
+unsigned_mul_high_boundary_matrix!(u64_boundary_matrix, u64, u128);
+unsigned_mul_high_boundary_matrix!(usize_boundary_matrix, usize, u128);
