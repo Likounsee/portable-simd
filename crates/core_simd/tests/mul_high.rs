@@ -446,3 +446,108 @@ unsigned_mul_high_boundary_matrix!(u16_boundary_matrix, u16, u32);
 unsigned_mul_high_boundary_matrix!(u32_boundary_matrix, u32, u64);
 unsigned_mul_high_boundary_matrix!(u64_boundary_matrix, u64, u128);
 unsigned_mul_high_boundary_matrix!(usize_boundary_matrix, usize, u128);
+
+
+// overflowing_mul on 64-bit lanes derives its overflow mask from the
+// high-half product. Check the same complete boundary matrix against the
+// scalar primitive so the high-half correction and overflow comparison are
+// verified together.
+macro_rules! signed_overflowing_mul_boundary_matrix {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn every_signed_boundary_pair_matches_scalar_overflowing_mul<const LANES: usize>() {
+                    const VALUES: [$ty; 8] = [
+                        <$ty>::MIN,
+                        <$ty>::MIN + 1,
+                        -2,
+                        -1,
+                        0,
+                        1,
+                        <$ty>::MAX - 1,
+                        <$ty>::MAX,
+                    ];
+
+                    for base in (0..64).step_by(LANES) {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[((base + lane) % 64) / 8]
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[(base + lane) % 8]
+                        });
+                        let (actual, actual_overflow) = Simd::<$ty, LANES>::from_array(lhs)
+                            .overflowing_mul(Simd::from_array(rhs));
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].overflowing_mul(rhs[lane]).0
+                        });
+                        let expected_overflow: [bool; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].overflowing_mul(rhs[lane]).1
+                        });
+                        assert_eq!(actual.to_array(), expected,
+                            "signed overflowing_mul values: LANES={LANES}, base={base}");
+                        assert_eq!(actual_overflow.to_array(), expected_overflow,
+                            "signed overflowing_mul mask: LANES={LANES}, base={base}");
+                    }
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_overflowing_mul_boundary_matrix {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn every_unsigned_boundary_pair_matches_scalar_overflowing_mul<const LANES: usize>() {
+                    const VALUES: [$ty; 8] = [
+                        0,
+                        1,
+                        2,
+                        <$ty>::MAX / 2,
+                        <$ty>::MAX / 2 + 1,
+                        <$ty>::MAX - 1,
+                        <$ty>::MAX - 2,
+                        <$ty>::MAX,
+                    ];
+
+                    for base in (0..64).step_by(LANES) {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[((base + lane) % 64) / 8]
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            VALUES[(base + lane) % 8]
+                        });
+                        let (actual, actual_overflow) = Simd::<$ty, LANES>::from_array(lhs)
+                            .overflowing_mul(Simd::from_array(rhs));
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].overflowing_mul(rhs[lane]).0
+                        });
+                        let expected_overflow: [bool; LANES] = core::array::from_fn(|lane| {
+                            lhs[lane].overflowing_mul(rhs[lane]).1
+                        });
+                        assert_eq!(actual.to_array(), expected,
+                            "unsigned overflowing_mul values: LANES={LANES}, base={base}");
+                        assert_eq!(actual_overflow.to_array(), expected_overflow,
+                            "unsigned overflowing_mul mask: LANES={LANES}, base={base}");
+                    }
+                }
+            }
+        }
+    };
+}
+
+signed_overflowing_mul_boundary_matrix!(i8_overflow_matrix, i8);
+signed_overflowing_mul_boundary_matrix!(i16_overflow_matrix, i16);
+signed_overflowing_mul_boundary_matrix!(i32_overflow_matrix, i32);
+signed_overflowing_mul_boundary_matrix!(i64_overflow_matrix, i64);
+signed_overflowing_mul_boundary_matrix!(isize_overflow_matrix, isize);
+
+unsigned_overflowing_mul_boundary_matrix!(u8_overflow_matrix, u8);
+unsigned_overflowing_mul_boundary_matrix!(u16_overflow_matrix, u16);
+unsigned_overflowing_mul_boundary_matrix!(u32_overflow_matrix, u32);
+unsigned_overflowing_mul_boundary_matrix!(u64_overflow_matrix, u64);
+unsigned_overflowing_mul_boundary_matrix!(usize_overflow_matrix, usize);
