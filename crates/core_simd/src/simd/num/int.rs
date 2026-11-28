@@ -1300,5 +1300,7 @@ impl_trait! { i8 (u8, i16, vectorized), i16 (u16, i32, vectorized), i32 (u32, i6
 // Keep the scalar strategy on narrower pointer-width targets.
 #[cfg(target_pointer_width = "64")]
 impl_trait! { isize (usize, i128, wide64) }
-#[cfg(not(target_pointer_width = "64"))]
+#[cfg(target_pointer_width = "32")]
+impl_trait! { isize (usize, i64, vectorized) }
+#[cfg(not(any(target_pointer_width = "32", target_pointer_width = "64")))]
 impl_trait! { isize (usize, i128, scalar) }
