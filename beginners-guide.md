@@ -41,9 +41,15 @@ SIMD has a few special vocabulary terms you should know:
 
 When using SIMD, you should be familiar with the CPU feature set that you're targeting.
 
-On `arm` and `aarch64` it's fairly simple. There's just one CPU feature that controls if SIMD is available: `neon` (or "NEON", all caps, as the ARM docs often put it). Neon registers can be used as 64-bit or 128-bit. When doing 128-bit operations it just uses two 64-bit registers as a single 128-bit register.
+On Arm, the default depends on the target triple and ABI; do not infer NEON availability from `target_arch = "arm"` or `target_arch = "aarch64"` alone.
 
-> By default, the `aarch64`, `arm`, and `thumb` Rust targets generally do not enable `neon` unless it's in the target string.
+* Standard hard-float AArch64 targets (for example, `aarch64-unknown-linux-gnu`) use the Armv8-A baseline, which includes Advanced SIMD (NEON). Rust's AArch64 hard-float target requirements assume AdvSIMD.
+* 32-bit Arm targets vary. For example, `armv7-unknown-linux-gnueabihf` enables VFP but does not enable NEON by default, while `thumbv7neon-unknown-linux-gnueabihf` explicitly enables NEON.
+* Soft-float, bare-metal, custom JSON targets, and other operating-system targets can have different feature sets. Check the exact target specification instead of generalizing from the architecture name.
+
+NEON has 128-bit vector registers (with operations and lane layouts that depend on the element type). Do not assume every Arm target has the same floating-point behavior: ARMv7 NEON, for example, has important subnormal/flush-to-zero differences from AArch64.
+
+Useful references: [Rust platform support](https://doc.rust-lang.org/rustc/platform-support.html), [Arm Linux target details](https://doc.rust-lang.org/stable/rustc/platform-support/arm-linux.html), and the [Rust target-feature documentation](https://doc.rust-lang.org/reference/attributes/codegen.html#the-target_feature-attribute).
 
 On `x86` and `x86_64` it's slightly more complicated. The SIMD support is split into many levels:
 * 128-bit: `sse`, `sse2`, `sse3`, `ssse3` (not a typo!), `sse4.1`, `sse4.2`, `sse4a` (AMD only)
@@ -52,7 +58,17 @@ On `x86` and `x86_64` it's slightly more complicated. The SIMD support is split 
 
 The list notes the bit widths available at each feature level, though the operations of the more advanced features can generally be used with the smaller register sizes as well. For example, new operations introduced in `avx` generally have a 128-bit form as well as a 256-bit form. This means that even if you only do 128-bit work you can still benefit from the later feature levels.
 
-> By default, the `i686` and `x86_64` Rust targets enable `sse` and `sse2`.
+For the standard Rust targets, `x86_64` has SSE and SSE2 in its baseline, and `i686-unknown-linux-gnu` also uses an SSE2 baseline. This is not true of every 32-bit x86 target: for example, `i586-unknown-linux-gnu` targets an older Pentium baseline and does not provide SSE2. Target triples and custom target specifications matter more than the broad `x86` architecture label.
+
+You can inspect the features rustc associates with a target using:
+
+```sh
+rustc --print cfg --target x86_64-unknown-linux-gnu
+rustc --print cfg --target i586-unknown-linux-gnu
+rustc --print cfg --target armv7-unknown-linux-gnueabihf
+rustc --print cfg --target thumbv7neon-unknown-linux-gnueabihf
+rustc --print cfg --target aarch64-unknown-linux-gnu
+```
 
 ### Selecting Additional Target Features
 
@@ -74,13 +90,45 @@ This is why the various Rust targets *don't* enable many CPU feature flags by de
 
 So please select an appropriate CPU feature level when building your programs.
 
+## Runtime feature detection and multiversioning
+
+A binary compiled with an optional CPU feature enabled must only execute on a processor that supports that feature. Enabling `avx2` globally with `-C target-feature=+avx2`, for example, raises the minimum CPU requirement of the resulting program. It is not a portable way to make just one hot function faster.
+
+If you distribute one binary to machines with different CPUs, keep a baseline implementation and dispatch to an optimized implementation only after checking support at runtime. On x86/x86_64, the standard library provides feature-detection macros such as `is_x86_feature_detected!("avx2")`. A function annotated with `#[target_feature]` must only be called when the running CPU supports the requested feature; the call is unsafe for that reason.
+
+A simplified x86 example:
+
+```rust
+#[target_feature(enable = "avx2")]
+unsafe fn sum_avx2(/* inputs */) {
+    // AVX2-specific implementation
+}
+
+fn sum(/* inputs */) {
+    if std::is_x86_feature_detected!("avx2") {
+        // SAFETY: the runtime feature check established AVX2 support.
+        unsafe { sum_avx2(/* inputs */) }
+    } else {
+        // Portable baseline implementation.
+    }
+}
+```
+
+For real applications, perform feature detection once (rather than in every inner-loop iteration), keep the fallback correct, and benchmark the dispatch overhead as well as the SIMD kernel. Architecture-specific detection APIs differ, so consult the relevant `std::arch` documentation.
+
+## CPU SIMD, GPU SIMT, and scalable vectors
+
+CPU SIMD normally describes operations over several lanes held in a vector register. GPUs commonly expose a related but different model called **SIMT** (*Single Instruction, Multiple Threads*): groups of threads execute the same instruction stream, while each thread has its own logical state. SIMT and SIMD both exploit data parallelism, but they have different execution, memory, divergence, and programming models. A CPU SIMD vector is not simply a GPU warp.
+
+Some newer CPU architectures also support **scalable** or vector-length-agnostic vector instructions. Arm SVE and RISC-V V are examples: the physical vector length can vary between implementations, and programs are expected to operate in terms of the available vector length rather than assuming one fixed register width. The portable `Simd<T, N>` API uses a compile-time, fixed lane count, so it is not a complete abstraction of every vector-length-agnostic programming model.
+
 ## Size, Alignment, and Unsafe Code
 
 Most of the portable SIMD API is designed to allow the user to gloss over the details of different architectures and avoid using unsafe code. However, there are plenty of reasons to want to use unsafe code with these SIMD types, such as using an intrinsic function from `core::arch` to further accelerate particularly specialized SIMD operations on a given platform, while still using the portable API elsewhere. For these cases, there are some rules to keep in mind.
 
-Fortunately, most SIMD types have a fairly predictable size. `i32x4` is bit-equivalent to `[i32; 4]` and so can be bitcast to it, e.g. using [`mem::transmute`], though the API usually offers a safe cast you can use instead.
+A SIMD vector's bit width is not a promise about its memory alignment. For example, a 128-bit vector does not imply that a value is always 16-byte aligned, and a 512-bit vector does not imply 64-byte alignment. The layout and alignment of `#[repr(simd)]` types are target/compiler details and are not a portable ABI guarantee. Do not infer alignment from the number of lanes or the total bit width.
 
-However, this is not the same as alignment. Computer architectures generally prefer aligned accesses, especially when moving data between memory and vector registers, and while some support specialized operations that can bend the rules to help with this, unaligned access is still typically slow, or even undefined behavior. In addition, different architectures can require different alignments when interacting with their native SIMD types. For this reason, any `#[repr(simd)]` type has a non-portable alignment. If it is necessary to directly interact with the alignment of these types, it should be via [`align_of`].
+Computer architectures often prefer aligned memory accesses, especially when moving data between memory and vector registers. Some instructions support unaligned accesses, but their performance and legality depend on the target and operation. If code genuinely needs to inspect the alignment of a SIMD type on the current target, use [`align_of`]; do not hard-code that value as a cross-platform assumption. Prefer safe conversions such as `from_array`, `copy_to_slice`, or slice APIs when possible.
 
 When working with slices, data correctly aligned for SIMD can be acquired using the [`as_simd`] and [`as_simd_mut`] methods of the slice primitive.
 
