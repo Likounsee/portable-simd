@@ -231,6 +231,63 @@ fn run_case(source: &[f32; LANES], len: usize, enabled: [bool; LANES], mask_name
     });
 }
 
+fn run_unaligned_cases() {
+    // Shift the slice start by each possible f32 alignment within a 16-byte
+    // SSE register. This checks both semantics and codegen for non-aligned
+    // addresses without ever reading outside the supplied slice.
+    let source: [f32; LANES + 4] = core::array::from_fn(|lane| lane as f32 + 0.5);
+    let value = Simd::from_array([10.0_f32, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0]);
+    let enabled = [true, false, true, true, false, true, false, true];
+
+    for offset in 0..4 {
+        let slice = &source[offset..offset + LANES];
+        assert_eq!(simd_load_all(slice), scalar_load_all(slice));
+        assert_eq!(simd_load(slice, enabled), scalar_load(slice, enabled));
+
+        let mut simd_output = [SENTINEL; LANES];
+        let mut scalar_output = [SENTINEL; LANES];
+        simd_store_all(value, &mut simd_output);
+        scalar_store_all(value, &mut scalar_output);
+        assert_eq!(simd_output, scalar_output);
+
+        simd_output.fill(SENTINEL);
+        scalar_output.fill(SENTINEL);
+        simd_store(value, &mut simd_output, enabled);
+        scalar_store(value, &mut scalar_output, enabled);
+        assert_eq!(simd_output, scalar_output);
+
+        println!("\\nfull-width slice element offset={offset}");
+        measure("SIMD load_select (all)", || {
+            black_box(simd_load_all(black_box(slice)));
+        });
+        measure("scalar prefix load", || {
+            black_box(scalar_load_all(black_box(slice)));
+        });
+        measure("SIMD masked load", || {
+            black_box(simd_load(black_box(slice), black_box(enabled)));
+        });
+        measure("scalar masked load", || {
+            black_box(scalar_load(black_box(slice), black_box(enabled)));
+        });
+        measure("SIMD store_select (all)", || {
+            simd_store_all(black_box(value), black_box(&mut simd_output));
+            black_box(&simd_output);
+        });
+        measure("scalar zip store", || {
+            scalar_store_all(black_box(value), black_box(&mut scalar_output));
+            black_box(&scalar_output);
+        });
+        measure("SIMD masked store", || {
+            simd_store(black_box(value), black_box(&mut simd_output), black_box(enabled));
+            black_box(&simd_output);
+        });
+        measure("scalar masked store", || {
+            scalar_store(black_box(value), black_box(&mut scalar_output), black_box(enabled));
+            black_box(&scalar_output);
+        });
+    }
+}
+
 fn main() {
     let source = [0.0_f32, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
     let masks = [
@@ -265,4 +322,6 @@ fn main() {
             run_case(&source, len, enabled, mask_name);
         }
     }
+
+    run_unaligned_cases();
 }
