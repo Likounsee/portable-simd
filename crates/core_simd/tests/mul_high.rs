@@ -259,7 +259,6 @@ signed_i64_mul_high_edge_tests!(i64_edge_tests, i64);
 #[cfg(target_pointer_width = "64")]
 signed_i64_mul_high_edge_tests!(isize_edge_tests, isize);
 
-
 /// Reproduce the i16 high-half multiply followed by a shift from upstream #440.
 /// Visit every possible left operand against signed boundary values in a 16-lane
 /// vector, then compare the shifted result with an i32 scalar reference.
