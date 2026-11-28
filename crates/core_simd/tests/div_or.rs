@@ -368,3 +368,95 @@ unchecked_non_power_of_two_unsigned_tests!(unchecked_u16, u16);
 unchecked_non_power_of_two_unsigned_tests!(unchecked_u32, u32);
 unchecked_non_power_of_two_unsigned_tests!(unchecked_u64, u64);
 unchecked_non_power_of_two_unsigned_tests!(unchecked_usize, usize);
+
+
+// Exercise the Euclidean and overflowing division/remainder APIs on odd lane
+// counts as well. The original AArch64 regression is specifically sensitive to
+// non-power-of-two SIMD shapes; testing only div_or/rem_or leaves these public
+// operations' scalar fallback paths unverified.
+macro_rules! non_power_of_two_signed_division_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            fn assert_euclidean_and_overflowing<const LANES: usize>() {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => <$ty>::MIN,
+                    1 => <$ty>::MAX,
+                    2 => -17,
+                    3 => 17,
+                    _ => -1,
+                });
+                // Avoid zero and MIN / -1, so every operation is defined.
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => -2,
+                    1 => 3,
+                    2 => 5,
+                    3 => -5,
+                    _ => 2,
+                });
+
+                let expected_div: [($ty, bool); LANES] =
+                    core::array::from_fn(|lane| lhs[lane].overflowing_div(rhs[lane]));
+                let expected_rem: [($ty, bool); LANES] =
+                    core::array::from_fn(|lane| lhs[lane].overflowing_rem(rhs[lane]));
+                let expected_div_euclid: [($ty, bool); LANES] =
+                    core::array::from_fn(|lane| lhs[lane].overflowing_div_euclid(rhs[lane]));
+                let expected_rem_euclid: [($ty, bool); LANES] =
+                    core::array::from_fn(|lane| lhs[lane].overflowing_rem_euclid(rhs[lane]));
+                let expected_plain_div_euclid: [$ty; LANES] =
+                    core::array::from_fn(|lane| lhs[lane].div_euclid(rhs[lane]));
+                let expected_plain_rem_euclid: [$ty; LANES] =
+                    core::array::from_fn(|lane| lhs[lane].rem_euclid(rhs[lane]));
+
+                let lhs = Simd::<$ty, LANES>::from_array(lhs);
+                let rhs = Simd::<$ty, LANES>::from_array(rhs);
+                let (actual_div, actual_div_overflow) = lhs.overflowing_div(rhs);
+                let (actual_rem, actual_rem_overflow) = lhs.overflowing_rem(rhs);
+                let (actual_div_euclid, actual_div_euclid_overflow) =
+                    lhs.overflowing_div_euclid(rhs);
+                let (actual_rem_euclid, actual_rem_euclid_overflow) =
+                    lhs.overflowing_rem_euclid(rhs);
+
+                assert_eq!(actual_div.to_array(), expected_div.map(|value| value.0));
+                assert_eq!(actual_div_overflow.to_array(), expected_div.map(|value| value.1));
+                assert_eq!(actual_rem.to_array(), expected_rem.map(|value| value.0));
+                assert_eq!(actual_rem_overflow.to_array(), expected_rem.map(|value| value.1));
+                assert_eq!(
+                    actual_div_euclid.to_array(),
+                    expected_div_euclid.map(|value| value.0)
+                );
+                assert_eq!(
+                    actual_div_euclid_overflow.to_array(),
+                    expected_div_euclid.map(|value| value.1)
+                );
+                assert_eq!(
+                    actual_rem_euclid.to_array(),
+                    expected_rem_euclid.map(|value| value.0)
+                );
+                assert_eq!(
+                    actual_rem_euclid_overflow.to_array(),
+                    expected_rem_euclid.map(|value| value.1)
+                );
+                assert_eq!(lhs.div_euclid(rhs).to_array(), expected_plain_div_euclid);
+                assert_eq!(lhs.rem_euclid(rhs).to_array(), expected_plain_rem_euclid);
+            }
+
+            #[test]
+            fn three_lanes() {
+                assert_euclidean_and_overflowing::<3>();
+            }
+
+            #[test]
+            fn five_lanes() {
+                assert_euclidean_and_overflowing::<5>();
+            }
+        }
+    };
+}
+
+non_power_of_two_signed_division_tests!(euclidean_i8, i8);
+non_power_of_two_signed_division_tests!(euclidean_i16, i16);
+non_power_of_two_signed_division_tests!(euclidean_i32, i32);
+non_power_of_two_signed_division_tests!(euclidean_i64, i64);
+non_power_of_two_signed_division_tests!(euclidean_isize, isize);
