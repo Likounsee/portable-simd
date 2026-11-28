@@ -1,4 +1,12 @@
-/// Provides implementations of `From<$a> for $b` and `From<$b> for $a` that transmutes the value.
+/// Provides bidirectional `From` implementations between portable SIMD vectors
+/// and architecture register types with identical bit representations.
+///
+/// The `unsafe` marker at each invocation is an audit requirement for maintainers:
+/// both types must have exactly the same size (checked by `transmute` at compile time),
+/// every bit pattern must be valid for both types, and the target cfg must guarantee
+/// that the architecture register type has the expected register representation.
+/// Do not use this macro for pointer, reference, enum, or other types with invalid
+/// or provenance-sensitive bit patterns.
 #[allow(unused)]
 macro_rules! from_transmute {
     { unsafe $a:ty => $b:ty } => {
@@ -9,8 +17,8 @@ macro_rules! from_transmute {
         impl core::convert::From<$from> for $to {
             #[inline]
             fn from(value: $from) -> $to {
-                // Safety: transmuting between vectors is safe, but the caller of this macro
-                // checks the invariants
+                // SAFETY: every invocation is reviewed against the macro-level
+                // requirements above; transmute also enforces equal size at compile time.
                 unsafe { core::mem::transmute(value) }
             }
         }
