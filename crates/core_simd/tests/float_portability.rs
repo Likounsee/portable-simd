@@ -15,7 +15,7 @@ macro_rules! float_portability_tests {
                     // Exercise IEEE-754 classes without performing arithmetic on NaNs.
                     // This keeps the test meaningful on targets that canonicalize NaNs
                     // during arithmetic (notably WebAssembly).
-                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 12 {
+                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 16 {
                         0 => 0,
                         1 => $sign_mask,
                         2 => 1,
@@ -26,8 +26,14 @@ macro_rules! float_portability_tests {
                         7 => $sign_mask | ($exp_mask - 1),
                         8 => $exp_mask,
                         9 => $sign_mask | $exp_mask,
+                        // Exercise both quiet/signaling NaN encodings, both signs,
+                        // and payloads with and without a low-order payload bit.
                         10 => $exp_mask | 1,
-                        _ => $sign_mask | $exp_mask | 1,
+                        11 => $sign_mask | $exp_mask | 1,
+                        12 => $exp_mask | ($min_normal >> 1),
+                        13 => $sign_mask | $exp_mask | ($min_normal >> 1),
+                        14 => $exp_mask | ($min_normal >> 1) | 1,
+                        _ => $sign_mask | $exp_mask | ($min_normal >> 1) | 1,
                     });
                     let values = Simd::<$float, LANES>::from_bits(Simd::from_array(bits));
                     let scalars = bits.map(<$float>::from_bits);

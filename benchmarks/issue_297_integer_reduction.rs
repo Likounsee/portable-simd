@@ -85,40 +85,57 @@ fn reduce_each_f64(values: &[f64]) -> f64 {
         })
 }
 
-fn measure_u64(label: &str, values: &[u64], mut f: impl FnMut(&[u64]) -> u64) -> Duration {
+const SAMPLES: usize = 5;
+const WARMUP_ITERATIONS: u32 = 10;
+
+type Reduction<T> = fn(&[T]) -> T;
+
+fn elapsed<T: Copy>(values: &[T], operation: Reduction<T>) -> Duration {
     let start = Instant::now();
-    let mut checksum = 0_u64;
     for _ in 0..ITERATIONS {
-        checksum = checksum.wrapping_add(black_box(f(black_box(values))));
+        black_box(operation(black_box(values)));
     }
-    black_box(checksum);
-    let elapsed = start.elapsed();
-    println!("{label:28} {:>10.3} ns/iteration", elapsed.as_nanos() as f64 / f64::from(ITERATIONS));
-    elapsed
+    start.elapsed()
 }
 
-fn measure_i64(label: &str, values: &[i64], mut f: impl FnMut(&[i64]) -> i64) -> Duration {
-    let start = Instant::now();
-    let mut checksum = 0_i64;
-    for _ in 0..ITERATIONS {
-        checksum = checksum.wrapping_add(black_box(f(black_box(values))));
+fn benchmark<T: Copy>(
+    title: &str,
+    values: &[T],
+    strategies: [(&str, Reduction<T>); 3],
+) {
+    // Warm up every implementation before collecting measurements.
+    for (_, operation) in strategies.iter().copied() {
+        for _ in 0..WARMUP_ITERATIONS {
+            black_box(operation(black_box(values)));
+        }
     }
-    black_box(checksum);
-    let elapsed = start.elapsed();
-    println!("{label:28} {:>10.3} ns/iteration", elapsed.as_nanos() as f64 / f64::from(ITERATIONS));
-    elapsed
-}
 
-fn measure_f64(label: &str, values: &[f64], mut f: impl FnMut(&[f64]) -> f64) -> Duration {
-    let start = Instant::now();
-    let mut checksum = 0.0_f64;
-    for _ in 0..ITERATIONS {
-        checksum += black_box(f(black_box(values)));
+    // Rotate execution order between samples to reduce systematic bias from
+    // CPU frequency changes, thermal state, and cache/order effects.
+    let mut samples = [[Duration::ZERO; SAMPLES]; 3];
+    for sample in 0..SAMPLES {
+        for offset in 0..strategies.len() {
+            let index = (sample + offset) % strategies.len();
+            samples[index][sample] = elapsed(values, strategies[index].1);
+        }
     }
-    black_box(checksum);
-    let elapsed = start.elapsed();
-    println!("{label:28} {:>10.3} ns/iteration", elapsed.as_nanos() as f64 / f64::from(ITERATIONS));
-    elapsed
+
+    println!("\n{title}:");
+    for (index, (name, _)) in strategies.iter().copied().enumerate() {
+        let mut timings = samples[index];
+        timings.sort_unstable();
+        let min = timings[0];
+        let median = timings[SAMPLES / 2];
+        let max = timings[SAMPLES - 1];
+        let to_ns_per_iteration =
+            |duration: Duration| duration.as_nanos() as f64 / f64::from(ITERATIONS);
+        println!(
+            "{name:28} median {:>10.3} ns/iteration (min {:>10.3}, max {:>10.3})",
+            to_ns_per_iteration(median),
+            to_ns_per_iteration(min),
+            to_ns_per_iteration(max),
+        );
+    }
 }
 
 fn main() {
@@ -138,16 +155,19 @@ fn main() {
 
     println!("portable-simd issue #297: integer/floating reduction strategies");
     println!("elements={}, lanes={LANES}, iterations={ITERATIONS}", u64_values.len());
-    println!("\nu64:");
-    measure_u64("scalar", &u64_values, scalar_u64);
-    measure_u64("SIMD accumulate + reduce", &u64_values, simd_accumulate_u64);
-    measure_u64("reduce each vector", &u64_values, reduce_each_u64);
-    println!("\ni64:");
-    measure_i64("scalar", &i64_values, scalar_i64);
-    measure_i64("SIMD accumulate + reduce", &i64_values, simd_accumulate_i64);
-    measure_i64("reduce each vector", &i64_values, reduce_each_i64);
-    println!("\nf64:");
-    measure_f64("scalar", &f64_values, scalar_f64);
-    measure_f64("SIMD accumulate + reduce", &f64_values, simd_accumulate_f64);
-    measure_f64("reduce each vector", &f64_values, reduce_each_f64);
+    benchmark("u64", &u64_values, [
+        ("scalar", scalar_u64),
+        ("SIMD accumulate + reduce", simd_accumulate_u64),
+        ("reduce each vector", reduce_each_u64),
+    ]);
+    benchmark("i64", &i64_values, [
+        ("scalar", scalar_i64),
+        ("SIMD accumulate + reduce", simd_accumulate_i64),
+        ("reduce each vector", reduce_each_i64),
+    ]);
+    benchmark("f64", &f64_values, [
+        ("scalar", scalar_f64),
+        ("SIMD accumulate + reduce", simd_accumulate_f64),
+        ("reduce each vector", reduce_each_f64),
+    ]);
 }
