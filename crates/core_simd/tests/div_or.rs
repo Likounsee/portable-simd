@@ -369,7 +369,6 @@ unchecked_non_power_of_two_unsigned_tests!(unchecked_u32, u32);
 unchecked_non_power_of_two_unsigned_tests!(unchecked_u64, u64);
 unchecked_non_power_of_two_unsigned_tests!(unchecked_usize, usize);
 
-
 // Exercise the Euclidean and overflowing division/remainder APIs on odd lane
 // counts as well. The original AArch64 regression is specifically sensitive to
 // non-power-of-two SIMD shapes; testing only div_or/rem_or leaves these public
@@ -419,9 +418,15 @@ macro_rules! non_power_of_two_signed_division_tests {
                     lhs.overflowing_rem_euclid(rhs);
 
                 assert_eq!(actual_div.to_array(), expected_div.map(|value| value.0));
-                assert_eq!(actual_div_overflow.to_array(), expected_div.map(|value| value.1));
+                assert_eq!(
+                    actual_div_overflow.to_array(),
+                    expected_div.map(|value| value.1)
+                );
                 assert_eq!(actual_rem.to_array(), expected_rem.map(|value| value.0));
-                assert_eq!(actual_rem_overflow.to_array(), expected_rem.map(|value| value.1));
+                assert_eq!(
+                    actual_rem_overflow.to_array(),
+                    expected_rem.map(|value| value.1)
+                );
                 assert_eq!(
                     actual_div_euclid.to_array(),
                     expected_div_euclid.map(|value| value.0)
@@ -460,7 +465,6 @@ non_power_of_two_signed_division_tests!(euclidean_i16, i16);
 non_power_of_two_signed_division_tests!(euclidean_i32, i32);
 non_power_of_two_signed_division_tests!(euclidean_i64, i64);
 non_power_of_two_signed_division_tests!(euclidean_isize, isize);
-
 
 // Extend the safe-wrapper regression to every integer width. The earlier
 // odd-lane tests covered i8/i32; this catches type-specific lowering or

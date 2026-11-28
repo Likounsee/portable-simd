@@ -1,7 +1,7 @@
 # Portable SIMD issue status
 
 > Audit date: 2026-11-28  
-> Code audited: `Likounsee/portable-simd` on `main`.  
+> Code audited: `Likounsee/portable-simd` on `main` (`bef0f6362b46d655176ed0c4650057774eb68655` at this audit refresh).  
 > Issue source: open issues in `rust-lang/portable-simd` (91 issues returned by the GitHub issues API, excluding pull requests).  
 >
 > This is a **fork implementation audit**, not a claim that upstream issues have been closed. An upstream issue can remain open while the corresponding implementation already exists here. “Done” means the relevant API/implementation is present in this fork; it does not imply upstream acceptance or a passing CI run for every target.
