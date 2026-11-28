@@ -130,14 +130,27 @@ mod tests {
             let right = Simd::from_array(right_array);
             let actual_min = left.simd_min(right).to_bits().to_array();
             let actual_max = left.simd_max(right).to_bits().to_array();
-            let expected_min = core::array::from_fn(|lane| {
-                left_array[lane].min(right_array[lane]).to_bits()
-            });
-            let expected_max = core::array::from_fn(|lane| {
-                left_array[lane].max(right_array[lane]).to_bits()
-            });
-            assert_eq!(actual_min, expected_min, "f16 min, lanes={LANES}");
-            assert_eq!(actual_max, expected_max, "f16 max, lanes={LANES}");
+            // The public contract permits either signed zero when the
+            // operands compare equal. It also does not promise a particular
+            // NaN payload when both operands are NaN.
+            for lane in 0..LANES {
+                let lhs = left_array[lane];
+                let rhs = right_array[lane];
+                if lhs.is_nan() && rhs.is_nan() {
+                    assert!(f16::from_bits(actual_min[lane]).is_nan(), "f16 min NaN, lanes={LANES}, lane={lane}");
+                    assert!(f16::from_bits(actual_max[lane]).is_nan(), "f16 max NaN, lanes={LANES}, lane={lane}");
+                } else {
+                    let expected_min = if lhs.is_nan() { rhs.to_bits() } else if rhs.is_nan() { lhs.to_bits() } else { lhs.min(rhs).to_bits() };
+                    let expected_max = if lhs.is_nan() { rhs.to_bits() } else if rhs.is_nan() { lhs.to_bits() } else { lhs.max(rhs).to_bits() };
+                    if lhs == 0.0 && rhs == 0.0 {
+                        assert_eq!(actual_min[lane] & 0x7fff, 0, "f16 min signed zero, lanes={LANES}, lane={lane}");
+                        assert_eq!(actual_max[lane] & 0x7fff, 0, "f16 max signed zero, lanes={LANES}, lane={lane}");
+                    } else {
+                        assert_eq!(actual_min[lane], expected_min, "f16 min, lanes={LANES}, lane={lane}");
+                        assert_eq!(actual_max[lane], expected_max, "f16 max, lanes={LANES}, lane={lane}");
+                    }
+                }
+            }
 
             let values: [f16; LANES] = core::array::from_fn(|lane| left_array[lane]);
             let lower: [f16; LANES] =
