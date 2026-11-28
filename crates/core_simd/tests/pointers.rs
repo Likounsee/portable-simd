@@ -619,7 +619,10 @@ fn assert_scaled_wrapping_offsets<T, const LANES: usize>() {
     });
     let vector_offsets = Simd::from_array(offsets);
 
-    let actual_offset = const_pointers.wrapping_offset(vector_offsets).addr().to_array();
+    let actual_offset = const_pointers
+        .wrapping_offset(vector_offsets)
+        .addr()
+        .to_array();
     let expected_offset = core::array::from_fn(|lane| {
         core::ptr::without_provenance::<T>(addresses[lane])
             .wrapping_offset(offsets[lane])
@@ -627,7 +630,10 @@ fn assert_scaled_wrapping_offsets<T, const LANES: usize>() {
     });
     assert_eq!(actual_offset, expected_offset);
 
-    let actual_mut_offset = mut_pointers.wrapping_offset(vector_offsets).addr().to_array();
+    let actual_mut_offset = mut_pointers
+        .wrapping_offset(vector_offsets)
+        .addr()
+        .to_array();
     let expected_mut_offset = core::array::from_fn(|lane| {
         core::ptr::without_provenance_mut::<T>(addresses[lane])
             .wrapping_offset(offsets[lane])
