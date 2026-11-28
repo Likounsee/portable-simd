@@ -297,7 +297,6 @@ fn i16x16_mul_high_then_shift_matches_scalar_for_every_lhs() {
     }
 }
 
-
 // Exercise the 64-bit limb decomposition at boundaries that maximize each
 // partial product and the carry accumulated by the middle 64-bit limb.
 mod u64_edge_cases {

@@ -108,6 +108,10 @@ fn pointer_wrapping_arithmetic_matches_scalar_at_integer_boundaries() {
     check_const_pointer_arithmetic::<u8, 16>();
     check_const_pointer_arithmetic::<u8, 32>();
     check_const_pointer_arithmetic::<u8, 64>();
+    check_const_pointer_arithmetic::<u8, 3>();
+    check_const_pointer_arithmetic::<u8, 5>();
+    check_const_pointer_arithmetic::<u8, 6>();
+    check_const_pointer_arithmetic::<u8, 7>();
 
     check_mut_pointer_arithmetic::<u8, 1>();
     check_mut_pointer_arithmetic::<u8, 2>();
@@ -116,6 +120,10 @@ fn pointer_wrapping_arithmetic_matches_scalar_at_integer_boundaries() {
     check_mut_pointer_arithmetic::<u8, 16>();
     check_mut_pointer_arithmetic::<u8, 32>();
     check_mut_pointer_arithmetic::<u8, 64>();
+    check_mut_pointer_arithmetic::<u8, 3>();
+    check_mut_pointer_arithmetic::<u8, 5>();
+    check_mut_pointer_arithmetic::<u8, 6>();
+    check_mut_pointer_arithmetic::<u8, 7>();
 
     check_const_pointer_arithmetic::<u32, 1>();
     check_mut_pointer_arithmetic::<u32, 1>();
@@ -131,4 +139,12 @@ fn pointer_wrapping_arithmetic_matches_scalar_at_integer_boundaries() {
     check_mut_pointer_arithmetic::<u32, 32>();
     check_const_pointer_arithmetic::<u32, 64>();
     check_mut_pointer_arithmetic::<u32, 64>();
+    check_const_pointer_arithmetic::<u32, 3>();
+    check_mut_pointer_arithmetic::<u32, 3>();
+    check_const_pointer_arithmetic::<u32, 5>();
+    check_mut_pointer_arithmetic::<u32, 5>();
+    check_const_pointer_arithmetic::<u32, 6>();
+    check_mut_pointer_arithmetic::<u32, 6>();
+    check_const_pointer_arithmetic::<u32, 7>();
+    check_mut_pointer_arithmetic::<u32, 7>();
 }
