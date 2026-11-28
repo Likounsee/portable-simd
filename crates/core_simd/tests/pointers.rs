@@ -552,8 +552,6 @@ fn wrapping_pointer_offsets_match_scalar_semantics_at_usize_boundaries() {
     assert_eq!(actual_mut_sub, expected_mut_sub);
 }
 
-
-
 // Exercise wrapping pointer arithmetic for element sizes other than one byte.
 // The usize-to-isize conversion in the SIMD implementation must preserve the
 // scalar wrapping_add/wrapping_sub semantics even when scaling the offset by
