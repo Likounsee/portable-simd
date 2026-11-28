@@ -20,7 +20,7 @@ pub fn endian_i32x4(values: Simd<i32, 4>) -> [i32; 4] {
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn endian_u64x2(values: Simd<u64, 2>) -> [u64; 2] {
-    values.from_le().to_array()
+    values.from_be().to_array()
 }
 
 fn main() {
