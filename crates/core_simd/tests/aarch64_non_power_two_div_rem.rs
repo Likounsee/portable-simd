@@ -11,8 +11,8 @@ macro_rules! signed_non_power_of_two_tests {
         mod $module {
             use super::*;
 
-            fn check<const LANES: usize>() {
-                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+            fn check<const LANES: usize>(rotation: usize) {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match (lane + rotation) % 5 {
                     0 => <$ty>::MIN,
                     1 => -17,
                     2 => <$ty>::MAX,
@@ -58,12 +58,16 @@ macro_rules! signed_non_power_of_two_tests {
 
             #[test]
             fn three_lanes() {
-                check::<3>();
+                for rotation in 0..5 {
+                    check::<3>(rotation);
+                }
             }
 
             #[test]
             fn five_lanes() {
-                check::<5>();
+                for rotation in 0..5 {
+                    check::<5>(rotation);
+                }
             }
         }
     };
