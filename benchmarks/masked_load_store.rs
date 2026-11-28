@@ -235,12 +235,15 @@ fn run_unaligned_cases() {
     // Shift the slice start by each possible f32 alignment within a 16-byte
     // SSE register. This checks both semantics and codegen for non-aligned
     // addresses without ever reading outside the supplied slice.
-    let source: [f32; LANES + 4] = core::array::from_fn(|lane| lane as f32 + 0.5);
+    let source: [f32; LANES + 8] = core::array::from_fn(|lane| lane as f32 + 0.5);
     let value = Simd::from_array([10.0_f32, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0]);
     let enabled = [true, false, true, true, false, true, false, true];
+    let address = source.as_ptr().addr();
+    let aligned_start = ((16 - (address & 15)) & 15) / core::mem::size_of::<f32>();
 
     for offset in 0..4 {
-        let slice = &source[offset..offset + LANES];
+        let start = aligned_start + offset;
+        let slice = &source[start..start + LANES];
         assert_eq!(simd_load_all(slice), scalar_load_all(slice));
         assert_eq!(simd_load(slice, enabled), scalar_load(slice, enabled));
 
