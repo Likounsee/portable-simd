@@ -89,3 +89,92 @@ test_helpers::test_lanes! {
         assert_eq!(destination, expected, "unsigned masked scatter, lanes={LANES}");
     }
 }
+
+
+macro_rules! signed_scatter_lane_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn scatter_signed_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => -1,
+                            3 => 1,
+                            _ => -1,
+                        }),
+                    );
+                    let values: Simd<i32, LANES> =
+                        Simd::from_array(core::array::from_fn(|lane| lane as i32 + 100));
+                    let mut actual = [0_i32; 3];
+                    values.scatter_index(&mut actual, indices);
+                    let expected = [
+                        if LANES > 0 { 100 } else { 0 },
+                        if LANES > 3 { 103 } else { 0 },
+                        if LANES > 1 { 101 } else { 0 },
+                    ];
+                    assert_eq!(actual, expected);
+
+                    let mut masked = [0_i32; 3];
+                    let enable = Mask::from_array(core::array::from_fn(|lane| lane % 2 == 0));
+                    values.scatter_select_index(&mut masked, enable, indices);
+                    let expected_masked = [if LANES > 0 { 100 } else { 0 }, 0, 0];
+                    assert_eq!(masked, expected_masked);
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_scatter_lane_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn scatter_unsigned_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => <$ty>::MAX,
+                            3 => 1,
+                            _ => <$ty>::MAX,
+                        }),
+                    );
+                    let values: Simd<i32, LANES> =
+                        Simd::from_array(core::array::from_fn(|lane| lane as i32 + 100));
+                    let mut actual = [0_i32; 3];
+                    values.scatter_index(&mut actual, indices);
+                    let expected = [
+                        if LANES > 0 { 100 } else { 0 },
+                        if LANES > 3 { 103 } else { 0 },
+                        if LANES > 1 { 101 } else { 0 },
+                    ];
+                    assert_eq!(actual, expected);
+
+                    let mut masked = [0_i32; 3];
+                    let enable = Mask::from_array(core::array::from_fn(|lane| lane % 2 == 0));
+                    values.scatter_select_index(&mut masked, enable, indices);
+                    let expected_masked = [if LANES > 0 { 100 } else { 0 }, 0, 0];
+                    assert_eq!(masked, expected_masked);
+                }
+            }
+        }
+    };
+}
+
+signed_scatter_lane_tests! { i8_lane_tests, i8 }
+signed_scatter_lane_tests! { i16_lane_tests, i16 }
+signed_scatter_lane_tests! { i32_lane_tests, i32 }
+signed_scatter_lane_tests! { i64_lane_tests, i64 }
+signed_scatter_lane_tests! { isize_lane_tests, isize }
+
+unsigned_scatter_lane_tests! { u8_lane_tests, u8 }
+unsigned_scatter_lane_tests! { u16_lane_tests, u16 }
+unsigned_scatter_lane_tests! { u32_lane_tests, u32 }
+unsigned_scatter_lane_tests! { u64_lane_tests, u64 }
+unsigned_scatter_lane_tests! { usize_lane_tests, usize }

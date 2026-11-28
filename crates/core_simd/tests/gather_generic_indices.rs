@@ -85,3 +85,134 @@ fn generic_gather_select_masks_invalid_pointer_sized_indices() {
         Simd::from_array([-1, 20, -3, -4])
     );
 }
+
+
+macro_rules! signed_index_lane_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn gather_signed_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => -1,
+                            3 => 1,
+                            _ => -1,
+                        }),
+                    );
+                    let fallback = Simd::<i32, LANES>::splat(-7);
+                    let actual = Simd::gather_or_index(&[10_i32, 20, 30], indices, fallback);
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        1 => 30,
+                        3 => 20,
+                        _ => -7,
+                    });
+                    assert_eq!(actual.to_array(), expected);
+
+                    let defaults = Simd::<i32, LANES>::gather_or_default_index(&[10, 20, 30], indices);
+                    let expected_defaults: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        1 => 30,
+                        3 => 20,
+                        _ => 0,
+                    });
+                    assert_eq!(defaults.to_array(), expected_defaults);
+                }
+
+                fn gather_signed_masked_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => -1,
+                            3 => 1,
+                            _ => -1,
+                        }),
+                    );
+                    let enable = Mask::from_array(core::array::from_fn(|lane| lane % 2 == 0));
+                    let fallback = Simd::<i32, LANES>::splat(-9);
+                    let actual =
+                        Simd::gather_select_index(&[10_i32, 20, 30], enable, indices, fallback);
+                    let expected: [i32; LANES] =
+                        core::array::from_fn(|lane| if lane == 0 { 10 } else { -9 });
+                    assert_eq!(actual.to_array(), expected);
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_index_lane_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn gather_unsigned_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => <$ty>::MAX,
+                            3 => 1,
+                            _ => <$ty>::MAX,
+                        }),
+                    );
+                    let fallback = Simd::<i32, LANES>::splat(-7);
+                    let actual = Simd::gather_or_index(&[10_i32, 20, 30], indices, fallback);
+                    let expected: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        1 => 30,
+                        3 => 20,
+                        _ => -7,
+                    });
+                    assert_eq!(actual.to_array(), expected);
+
+                    let defaults = Simd::<i32, LANES>::gather_or_default_index(&[10, 20, 30], indices);
+                    let expected_defaults: [i32; LANES] = core::array::from_fn(|lane| match lane {
+                        0 => 10,
+                        1 => 30,
+                        3 => 20,
+                        _ => 0,
+                    });
+                    assert_eq!(defaults.to_array(), expected_defaults);
+                }
+
+                fn gather_unsigned_masked_indices_cover_all_lane_counts<const LANES: usize>() {
+                    let indices: Simd<$ty, LANES> = Simd::from_array(
+                        core::array::from_fn(|lane| match lane {
+                            0 => 0,
+                            1 => 2,
+                            2 => <$ty>::MAX,
+                            3 => 1,
+                            _ => <$ty>::MAX,
+                        }),
+                    );
+                    let enable = Mask::from_array(core::array::from_fn(|lane| lane % 2 == 0));
+                    let fallback = Simd::<i32, LANES>::splat(-9);
+                    let actual =
+                        Simd::gather_select_index(&[10_i32, 20, 30], enable, indices, fallback);
+                    let expected: [i32; LANES] =
+                        core::array::from_fn(|lane| if lane == 0 { 10 } else { -9 });
+                    assert_eq!(actual.to_array(), expected);
+                }
+            }
+        }
+    };
+}
+
+signed_index_lane_tests! { i8_lane_tests, i8 }
+signed_index_lane_tests! { i16_lane_tests, i16 }
+signed_index_lane_tests! { i32_lane_tests, i32 }
+signed_index_lane_tests! { i64_lane_tests, i64 }
+signed_index_lane_tests! { isize_lane_tests, isize }
+
+unsigned_index_lane_tests! { u8_lane_tests, u8 }
+unsigned_index_lane_tests! { u16_lane_tests, u16 }
+unsigned_index_lane_tests! { u32_lane_tests, u32 }
+unsigned_index_lane_tests! { u64_lane_tests, u64 }
+unsigned_index_lane_tests! { usize_lane_tests, usize }
