@@ -151,10 +151,6 @@ fn exhaustive_u16x4_saturating_narrowing_matches_scalar_reference() {
             .simd_clamp(Simd::splat(0), Simd::splat(u8::MAX as u16))
             .cast();
         let expected = values.map(|value| value.min(u8::MAX as u16) as u8);
-        assert_eq!(
-            narrowed.to_array(),
-            expected,
-            "u16x4 input={values:?}"
-        );
+        assert_eq!(narrowed.to_array(), expected, "u16x4 input={values:?}");
     }
 }

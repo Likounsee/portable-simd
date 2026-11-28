@@ -285,10 +285,8 @@ fn i16x16_mul_high_then_shift_matches_scalar_for_every_lhs() {
     ];
 
     for base in (i16::MIN as i32..=i16::MAX as i32).step_by(16) {
-        let lhs: [i16; 16] =
-            core::array::from_fn(|lane| (base + lane as i32) as i16);
-        let actual = (Simd::<i16, 16>::from_array(lhs)
-            .mul_high(Simd::from_array(RHS))
+        let lhs: [i16; 16] = core::array::from_fn(|lane| (base + lane as i32) as i16);
+        let actual = (Simd::<i16, 16>::from_array(lhs).mul_high(Simd::from_array(RHS))
             >> Simd::splat(1))
         .to_array();
         let expected: [i16; 16] = core::array::from_fn(|lane| {
