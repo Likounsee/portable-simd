@@ -125,7 +125,7 @@ fn check_exhaustive_small_masks<const LANES: usize>() {
         let expanded_expected = core::array::from_fn(|lane| {
             if selected[lane] {
                 let packed_lane = selected[..lane].iter().filter(|&&v| v).count();
-                values[packed_lane]
+                packed_expected[packed_lane]
             } else {
                 fallback[lane]
             }
