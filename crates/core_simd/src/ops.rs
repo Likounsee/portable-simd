@@ -77,11 +77,24 @@ macro_rules! int_divrem_guard {
             // these operations aren't vectorized on aarch64 anyway
             #[cfg(target_arch = "aarch64")]
             {
-                let mut out = Simd::splat(0 as _);
-                for i in 0..Self::LEN {
-                    out.set(i, $lhs.get(i) $op rhs.get(i));
+                if Self::LEN.is_power_of_two() {
+                    // The original AArch64 compiler failure is specific to
+                    // non-power-of-two SIMD shapes. Keep the normal vector
+                    // intrinsic for shapes that the backend lowers correctly.
+                    // SAFETY: both operands are SIMD vectors and the divisor
+                    // lanes were sanitized above.
+                    unsafe { core::intrinsics::simd::$simd_call($lhs, rhs) }
+                } else {
+                    // AArch64 LLVM has historically failed to lower these
+                    // operations for non-power-of-two vectors. The scalar
+                    // fallback preserves semantics without instantiating the
+                    // problematic vector lowering.
+                    let mut out = Simd::splat(0 as _);
+                    for i in 0..Self::LEN {
+                        out.set(i, $lhs.get(i) $op rhs.get(i));
+                    }
+                    out
                 }
-                out
             }
 
             #[cfg(not(target_arch = "aarch64"))]
