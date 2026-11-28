@@ -104,8 +104,7 @@ fn check_exhaustive_small_masks<const LANES: usize>() {
     // Every mask for 1..=8 lanes is cheap enough to enumerate. This exhausts
     // both the contiguous-prefix fast path and every sparse/irregular path.
     for bits in 0_u16..(1_u16 << LANES) {
-        let selected: [bool; LANES] =
-            core::array::from_fn(|lane| bits & (1_u16 << lane) != 0);
+        let selected: [bool; LANES] = core::array::from_fn(|lane| bits & (1_u16 << lane) != 0);
         let mask = Mask::from_array(selected);
         let selected_count = selected.iter().filter(|&&value| value).count();
 
@@ -159,8 +158,7 @@ fn check_exhaustive_small_masks<const LANES: usize>() {
                 "compress_store LANES={LANES}, mask={bits:#x}, capacity={capacity}"
             );
 
-            let input: [i32; LANES] =
-                core::array::from_fn(|lane| 1000 + lane as i32 * 7);
+            let input: [i32; LANES] = core::array::from_fn(|lane| 1000 + lane as i32 * 7);
             let (expanded, consumed) =
                 Simd::<i32, LANES>::expand_load(&input[..capacity], mask, fallback_vector);
             assert_eq!(
@@ -176,7 +174,8 @@ fn check_exhaustive_small_masks<const LANES: usize>() {
                 }
             }
             assert_eq!(
-                expanded.to_array(), expected_load,
+                expanded.to_array(),
+                expected_load,
                 "expand_load LANES={LANES}, mask={bits:#x}, capacity={capacity}"
             );
         }
