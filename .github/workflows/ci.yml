@@ -76,11 +76,29 @@ jobs:
           "$TARGET_DIR/release/gather_unchecked"
           "$TARGET_DIR/release/mask_ops_codegen"
 
-          # Re-run the historical f64x8 scatter_select shape with fat LTO.
-          # The original LLVM 14 failure cannot be recreated with today's
-          # compiler, but this keeps the release/LTO path in the regression matrix.
+          # Build the historical f64x8 scatter_select shape in a separate
+          # package whose release profile enables fat LTO for all dependencies.
+          # This makes Cargo embed dependency bitcode before linking the final binary.
+          LTO_PACKAGE=/tmp/core-simd-lto
+          mkdir -p "$LTO_PACKAGE/src/bin"
+          cp "$GITHUB_WORKSPACE/benchmarks/scatter_f64x8_lto.rs" "$LTO_PACKAGE/src/bin/scatter_f64x8_lto.rs"
+          cat > "$LTO_PACKAGE/Cargo.toml" <<TOML
+          [package]
+          name = "core-simd-lto-regression"
+          version = "0.0.0"
+          edition = "2024"
+
+          [workspace]
+
+          [dependencies]
+          core_simd = { path = "${GITHUB_WORKSPACE}/crates/core_simd", features = ["as_crate"] }
+
+          [profile.release]
+          lto = "fat"
+          codegen-units = 1
+          TOML
           LTO_TARGET_DIR="$RUNNER_TEMP/core-simd-benchmark-lto-target"
-          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$LTO_TARGET_DIR" --release --bin scatter_f64x8_lto -- -C target-cpu=x86-64 -C target-feature=+sse2 -C embed-bitcode=yes -C lto=fat -C codegen-units=1
+          cargo rustc --manifest-path "$LTO_PACKAGE/Cargo.toml" --target-dir "$LTO_TARGET_DIR" --release --bin scatter_f64x8_lto -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/scatter-f64x8-lto.s
           "$LTO_TARGET_DIR/release/scatter_f64x8_lto"
 
           AVX2_TARGET_DIR="$RUNNER_TEMP/core-simd-benchmark-avx2-target"
@@ -103,6 +121,7 @@ jobs:
             /tmp/issue-297-integer-reduction.ll
             /tmp/mask-ops-codegen.s
             /tmp/mask-ops-codegen.ll
+            /tmp/scatter-f64x8-lto.s
           if-no-files-found: warn
           retention-days: 14
 
