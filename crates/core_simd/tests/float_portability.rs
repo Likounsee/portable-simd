@@ -41,8 +41,20 @@ macro_rules! float_portability_tests {
                     assert_eq!(values.is_nan().to_array(), scalars.map(|x| x.is_nan()));
                     assert_eq!(values.is_finite().to_array(), scalars.map(|x| x.is_finite()));
                     assert_eq!(values.is_infinite().to_array(), scalars.map(|x| x.is_infinite()));
-                    assert_eq!(values.is_normal().to_array(), scalars.map(|x| x.is_normal()));
-                    assert_eq!(values.is_subnormal().to_array(), scalars.map(|x| x.is_subnormal()));
+                    // Derive normal/subnormal expectations from IEEE exponent and
+                    // significand bits. Scalar floating-point classification can itself
+                    // observe ARMv7's flush-to-zero mode, so it is not a reliable oracle
+                    // for these two classes on the target this test is intended to cover.
+                    let expected_normal = bits.map(|bits| {
+                        let exponent = bits & $exp_mask;
+                        exponent != 0 && exponent != $exp_mask
+                    });
+                    let expected_subnormal = bits.map(|bits| {
+                        let magnitude = bits & !$sign_mask;
+                        magnitude != 0 && magnitude & $exp_mask == 0
+                    });
+                    assert_eq!(values.is_normal().to_array(), expected_normal);
+                    assert_eq!(values.is_subnormal().to_array(), expected_subnormal);
                     // to_mask treats both signed zeros as false and every nonzero
                     // bit pattern (including subnormals and NaNs) as true. This is
                     // especially important on ARMv7, where SIMD comparisons may flush
