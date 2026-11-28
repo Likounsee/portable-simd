@@ -1,7 +1,10 @@
 #![feature(portable_simd)]
 #![cfg(target_arch = "aarch64")]
 
-use core_simd::simd::{Simd, num::{SimdInt, SimdUint}};
+use core_simd::simd::{
+    Simd,
+    num::{SimdInt, SimdUint},
+};
 
 macro_rules! signed_non_power_of_two_tests {
     ($module:ident, $ty:ty) => {
@@ -46,14 +49,22 @@ macro_rules! signed_non_power_of_two_tests {
                         lhs[lane] / rhs[lane]
                     }
                 });
-                assert_eq!(div_actual, div_expected, "signed div_or for {} lanes", LANES);
+                assert_eq!(
+                    div_actual, div_expected,
+                    "signed div_or for {} lanes",
+                    LANES
+                );
             }
 
             #[test]
-            fn three_lanes() { check::<3>(); }
+            fn three_lanes() {
+                check::<3>();
+            }
 
             #[test]
-            fn five_lanes() { check::<5>(); }
+            fn five_lanes() {
+                check::<5>();
+            }
         }
     };
 }
@@ -83,15 +94,31 @@ macro_rules! unsigned_non_power_of_two_tests {
                 let divisors = Simd::from_array(rhs);
                 let actual_rem = vector.rem_or(divisors, Simd::splat(fallback)).to_array();
                 let expected_rem = core::array::from_fn(|lane| {
-                    if rhs[lane] == 0 { fallback } else { lhs[lane] % rhs[lane] }
+                    if rhs[lane] == 0 {
+                        fallback
+                    } else {
+                        lhs[lane] % rhs[lane]
+                    }
                 });
-                assert_eq!(actual_rem, expected_rem, "unsigned rem_or for {} lanes", LANES);
+                assert_eq!(
+                    actual_rem, expected_rem,
+                    "unsigned rem_or for {} lanes",
+                    LANES
+                );
 
                 let actual_div = vector.div_or(divisors, Simd::splat(fallback)).to_array();
                 let expected_div = core::array::from_fn(|lane| {
-                    if rhs[lane] == 0 { fallback } else { lhs[lane] / rhs[lane] }
+                    if rhs[lane] == 0 {
+                        fallback
+                    } else {
+                        lhs[lane] / rhs[lane]
+                    }
                 });
-                assert_eq!(actual_div, expected_div, "unsigned div_or for {} lanes", LANES);
+                assert_eq!(
+                    actual_div, expected_div,
+                    "unsigned div_or for {} lanes",
+                    LANES
+                );
             }
 
             #[test]

@@ -275,4 +275,10 @@ macro_rules! float_min_max_contract_tests {
 }
 
 float_min_max_contract_tests!(f32_contract, f32, u32, 0x7fc1_2345, 0x8000_0000);
-float_min_max_contract_tests!(f64_contract, f64, u64, 0x7ff8_1234_5678_9abc, 0x8000_0000_0000_0000);
+float_min_max_contract_tests!(
+    f64_contract,
+    f64,
+    u64,
+    0x7ff8_1234_5678_9abc,
+    0x8000_0000_0000_0000
+);
