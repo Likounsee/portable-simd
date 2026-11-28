@@ -36,8 +36,17 @@ impl FlushSubnormals for f32 {
         let arm_flush = cfg!(all(target_arch = "arm", target_feature = "neon"));
         let flush = ppc_flush || arm_flush;
 
-        if flush && self.is_subnormal() {
-            f32::copysign(0.0, self)
+        // Classify from the stored IEEE-754 representation. A floating-point
+        // comparison/classification instruction may itself flush the input on
+        // targets where scalar f32 execution has flush-to-zero enabled.
+        let bits = self.to_bits();
+        let exponent = bits & 0x7f80_0000;
+        let significand = bits & 0x007f_ffff;
+        let is_subnormal = exponent == 0 && significand != 0;
+
+        if flush && is_subnormal {
+            // Preserve the sign without executing floating-point arithmetic.
+            f32::from_bits(bits & 0x8000_0000)
         } else {
             self
         }
