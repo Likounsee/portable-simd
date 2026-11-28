@@ -104,27 +104,48 @@
 <a href=#104 id=104 data-nosnippet>104</a>    }
 <a href=#105 id=105 data-nosnippet>105</a>
 <a href=#106 id=106 data-nosnippet>106</a>    <span class="attr">#[test]
-<a href=#107 id=107 data-nosnippet>107</a>    </span><span class="kw">fn </span>f32_normal_values_and_infinities_are_unchanged() {
-<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">for </span>value <span class="kw">in </span>[
-<a href=#109 id=109 data-nosnippet>109</a>            <span class="number">0.0_f32</span>,
-<a href=#110 id=110 data-nosnippet>110</a>            -<span class="number">0.0</span>,
-<a href=#111 id=111 data-nosnippet>111</a>            f32::MIN_POSITIVE,
-<a href=#112 id=112 data-nosnippet>112</a>            -f32::MIN_POSITIVE,
-<a href=#113 id=113 data-nosnippet>113</a>            <span class="number">1.0</span>,
-<a href=#114 id=114 data-nosnippet>114</a>            -<span class="number">1.0</span>,
-<a href=#115 id=115 data-nosnippet>115</a>            f32::INFINITY,
-<a href=#116 id=116 data-nosnippet>116</a>            f32::NEG_INFINITY,
-<a href=#117 id=117 data-nosnippet>117</a>        ] {
-<a href=#118 id=118 data-nosnippet>118</a>            <span class="macro">assert_eq!</span>(value.flush().to_bits(), value.to_bits());
-<a href=#119 id=119 data-nosnippet>119</a>        }
-<a href=#120 id=120 data-nosnippet>120</a>    }
-<a href=#121 id=121 data-nosnippet>121</a>
-<a href=#122 id=122 data-nosnippet>122</a>    <span class="attr">#[test]
-<a href=#123 id=123 data-nosnippet>123</a>    </span><span class="kw">fn </span>f32_nan_payload_and_sign_are_preserved() {
-<a href=#124 id=124 data-nosnippet>124</a>        <span class="kw">for </span>bits <span class="kw">in </span>[<span class="number">0x7fc0_0001_u32</span>, <span class="number">0xffc0_1234</span>] {
-<a href=#125 id=125 data-nosnippet>125</a>            <span class="kw">let </span>value = f32::from_bits(bits);
-<a href=#126 id=126 data-nosnippet>126</a>            <span class="macro">assert_eq!</span>(value.flush().to_bits(), bits);
-<a href=#127 id=127 data-nosnippet>127</a>        }
-<a href=#128 id=128 data-nosnippet>128</a>    }
-<a href=#129 id=129 data-nosnippet>129</a>}
+<a href=#107 id=107 data-nosnippet>107</a>    </span><span class="kw">fn </span>f32_subnormal_flush_covers_generated_mantissas() {
+<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">let </span><span class="kw-2">mut </span>state = <span class="number">0x9e37_79b9_u32</span>;
+<a href=#109 id=109 data-nosnippet>109</a>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">256 </span>{
+<a href=#110 id=110 data-nosnippet>110</a>            <span class="comment">// Deterministically sample the complete subnormal mantissa range.
+<a href=#111 id=111 data-nosnippet>111</a>            // Keep the exponent zero and ensure the significand is nonzero.
+<a href=#112 id=112 data-nosnippet>112</a>            </span>state = state.wrapping_mul(<span class="number">1_664_525</span>).wrapping_add(<span class="number">1_013_904_223</span>);
+<a href=#113 id=113 data-nosnippet>113</a>            <span class="kw">let </span>mantissa = (state &amp; <span class="number">0x007f_ffff</span>).max(<span class="number">1</span>);
+<a href=#114 id=114 data-nosnippet>114</a>
+<a href=#115 id=115 data-nosnippet>115</a>            <span class="kw">for </span>sign <span class="kw">in </span>[<span class="number">0</span>, <span class="number">0x8000_0000</span>] {
+<a href=#116 id=116 data-nosnippet>116</a>                <span class="kw">let </span>bits = sign | mantissa;
+<a href=#117 id=117 data-nosnippet>117</a>                <span class="kw">let </span>expected = <span class="kw">if </span>TARGET_FLUSHES_F32_SUBNORMALS {
+<a href=#118 id=118 data-nosnippet>118</a>                    sign
+<a href=#119 id=119 data-nosnippet>119</a>                } <span class="kw">else </span>{
+<a href=#120 id=120 data-nosnippet>120</a>                    bits
+<a href=#121 id=121 data-nosnippet>121</a>                };
+<a href=#122 id=122 data-nosnippet>122</a>                <span class="macro">assert_eq!</span>(f32::from_bits(bits).flush().to_bits(), expected);
+<a href=#123 id=123 data-nosnippet>123</a>            }
+<a href=#124 id=124 data-nosnippet>124</a>        }
+<a href=#125 id=125 data-nosnippet>125</a>    }
+<a href=#126 id=126 data-nosnippet>126</a>
+<a href=#127 id=127 data-nosnippet>127</a>    <span class="attr">#[test]
+<a href=#128 id=128 data-nosnippet>128</a>    </span><span class="kw">fn </span>f32_normal_values_and_infinities_are_unchanged() {
+<a href=#129 id=129 data-nosnippet>129</a>        <span class="kw">for </span>value <span class="kw">in </span>[
+<a href=#130 id=130 data-nosnippet>130</a>            <span class="number">0.0_f32</span>,
+<a href=#131 id=131 data-nosnippet>131</a>            -<span class="number">0.0</span>,
+<a href=#132 id=132 data-nosnippet>132</a>            f32::MIN_POSITIVE,
+<a href=#133 id=133 data-nosnippet>133</a>            -f32::MIN_POSITIVE,
+<a href=#134 id=134 data-nosnippet>134</a>            <span class="number">1.0</span>,
+<a href=#135 id=135 data-nosnippet>135</a>            -<span class="number">1.0</span>,
+<a href=#136 id=136 data-nosnippet>136</a>            f32::INFINITY,
+<a href=#137 id=137 data-nosnippet>137</a>            f32::NEG_INFINITY,
+<a href=#138 id=138 data-nosnippet>138</a>        ] {
+<a href=#139 id=139 data-nosnippet>139</a>            <span class="macro">assert_eq!</span>(value.flush().to_bits(), value.to_bits());
+<a href=#140 id=140 data-nosnippet>140</a>        }
+<a href=#141 id=141 data-nosnippet>141</a>    }
+<a href=#142 id=142 data-nosnippet>142</a>
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="attr">#[test]
+<a href=#144 id=144 data-nosnippet>144</a>    </span><span class="kw">fn </span>f32_nan_payload_and_sign_are_preserved() {
+<a href=#145 id=145 data-nosnippet>145</a>        <span class="kw">for </span>bits <span class="kw">in </span>[<span class="number">0x7fc0_0001_u32</span>, <span class="number">0xffc0_1234</span>] {
+<a href=#146 id=146 data-nosnippet>146</a>            <span class="kw">let </span>value = f32::from_bits(bits);
+<a href=#147 id=147 data-nosnippet>147</a>            <span class="macro">assert_eq!</span>(value.flush().to_bits(), bits);
+<a href=#148 id=148 data-nosnippet>148</a>        }
+<a href=#149 id=149 data-nosnippet>149</a>    }
+<a href=#150 id=150 data-nosnippet>150</a>}
 </code></pre></div></section></main></body></html>
