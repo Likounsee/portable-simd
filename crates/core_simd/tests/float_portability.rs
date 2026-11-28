@@ -15,7 +15,7 @@ macro_rules! float_portability_tests {
                     // Exercise IEEE-754 classes without performing arithmetic on NaNs.
                     // This keeps the test meaningful on targets that canonicalize NaNs
                     // during arithmetic (notably WebAssembly).
-                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 16 {
+                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 10 {
                         0 => 0,
                         1 => $sign_mask,
                         2 => 1,
@@ -71,6 +71,39 @@ macro_rules! float_portability_tests {
                             (bits[lane] & !$sign_mask) | sign_bits[lane]
                         }),
                     );
+
+                    // Test every NaN encoding independently so even one-lane
+                    // vectors exercise signaling/quiet NaNs, both signs, and
+                    // payload variations (rather than relying on lane count).
+                    let nan_patterns: [$bits; 6] = [
+                        $exp_mask | 1,
+                        $sign_mask | $exp_mask | 1,
+                        $exp_mask | ($min_normal >> 1),
+                        $sign_mask | $exp_mask | ($min_normal >> 1),
+                        $exp_mask | ($min_normal >> 1) | 1,
+                        $sign_mask | $exp_mask | ($min_normal >> 1) | 1,
+                    ];
+                    for nan_bits in nan_patterns {
+                        let nan = Simd::<$float, LANES>::splat(<$float>::from_bits(nan_bits));
+                        assert_eq!(nan.is_nan().to_array(), [true; LANES]);
+                        assert_eq!(nan.to_mask().to_array(), [true; LANES]);
+                        assert_eq!(
+                            nan.abs().to_bits().to_array(),
+                            [nan_bits & !$sign_mask; LANES],
+                        );
+
+                        let expected_signs = core::array::from_fn(|lane| {
+                            if lane % 2 == 0 { 0 } else { $sign_mask }
+                        });
+                        let sign_vector =
+                            Simd::<$float, LANES>::from_bits(Simd::from_array(expected_signs));
+                        assert_eq!(
+                            nan.copysign(sign_vector).to_bits().to_array(),
+                            core::array::from_fn(|lane| {
+                                (nan_bits & !$sign_mask) | expected_signs[lane]
+                            }),
+                        );
+                    }
                 }
             }
         }
