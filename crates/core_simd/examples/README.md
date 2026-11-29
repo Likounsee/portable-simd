@@ -32,3 +32,4 @@ The `options_pricing` example evaluates European call and put prices with a four
 The `slice_sum` example sums arbitrary-length `u64` slices with eight-lane SIMD vectors and a scalar tail. It checks every short tail length, multiple full vectors, and wrapping overflow against a scalar reference. The companion timing benchmark lives in `benchmarks/slice_sum.rs`.
 
 The `fannkuch_redux` example batches four independent permutations per SIMD vector. It uses per-lane masks to apply different prefix reversals in parallel, then checks the checksum and maximum flip count against a scalar reference for small permutation spaces.
+The `aobench` example traces primary rays against a small sphere-and-ground scene, then evaluates 32 cosine-weighted ambient-occlusion rays per hit in four-lane SIMD batches. It compares the vectorized intersection path with a scalar reference and tests odd image dimensions, deterministic output, zero dimensions, and dimension-product overflow.
