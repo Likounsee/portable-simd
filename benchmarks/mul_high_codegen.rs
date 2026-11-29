@@ -50,3 +50,12 @@ mul_high_probe!(mul_high_u32x64, u32, 64);
 mul_high_probe!(mul_high_u64x16, u64, 16);
 mul_high_probe!(mul_high_u64x32, u64, 32);
 mul_high_probe!(mul_high_u64x64, u64, 64);
+
+// Pointer-width aliases exercise the isize/usize implementation selection
+// independently from the fixed-width i64/u64 entry points.
+mul_high_probe!(mul_high_isizex16, isize, 16);
+mul_high_probe!(mul_high_isizex32, isize, 32);
+mul_high_probe!(mul_high_isizex64, isize, 64);
+mul_high_probe!(mul_high_usizex16, usize, 16);
+mul_high_probe!(mul_high_usizex32, usize, 32);
+mul_high_probe!(mul_high_usizex64, usize, 64);
