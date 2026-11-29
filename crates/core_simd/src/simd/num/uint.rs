@@ -1067,4 +1067,14 @@ macro_rules! impl_trait {
     }
 }
 
-impl_trait! { u8 (i8, u16, vectorized), u16 (i16, u32, vectorized), u32 (i32, u64, vectorized), u64 (i64, u128, wide64), usize (isize, u128, scalar) }
+impl_trait! { u8 (i8, u16, vectorized), u16 (i16, u32, vectorized), u32 (i32, u64, vectorized), u64 (i64, u128, wide64) }
+
+// Match the pointer-width-specific signed implementation: 64-bit usize uses
+// the vectorized 32-bit-limb high-half product, while 32-bit usize widens to
+// u64 SIMD lanes. Keep the scalar strategy only for unusual pointer widths.
+#[cfg(target_pointer_width = "64")]
+impl_trait! { usize (isize, u128, wide64) }
+#[cfg(target_pointer_width = "32")]
+impl_trait! { usize (isize, u64, vectorized) }
+#[cfg(not(any(target_pointer_width = "32", target_pointer_width = "64")))]
+impl_trait! { usize (isize, u128, scalar) }
