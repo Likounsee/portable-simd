@@ -25,19 +25,13 @@ mul_high_probe!(mul_high_i16x16, i16, 16);
 // whether the high-half instruction survives the following operation.
 #[inline(never)]
 #[unsafe(no_mangle)]
-pub fn mul_high_i16x16_then_shift(
-    lhs: Simd<i16, 16>,
-    rhs: Simd<i16, 16>,
-) -> Simd<i16, 16> {
+pub fn mul_high_i16x16_then_shift(lhs: Simd<i16, 16>, rhs: Simd<i16, 16>) -> Simd<i16, 16> {
     lhs.mul_high(rhs) >> Simd::splat(1)
 }
 
 #[inline(never)]
 #[unsafe(no_mangle)]
-pub fn mul_high_u16x16_then_shift(
-    lhs: Simd<u16, 16>,
-    rhs: Simd<u16, 16>,
-) -> Simd<u16, 16> {
+pub fn mul_high_u16x16_then_shift(lhs: Simd<u16, 16>, rhs: Simd<u16, 16>) -> Simd<u16, 16> {
     lhs.mul_high(rhs) >> Simd::splat(1)
 }
 mul_high_probe!(mul_high_i16x32, i16, 32);

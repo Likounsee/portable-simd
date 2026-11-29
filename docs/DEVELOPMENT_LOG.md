@@ -940,3 +940,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Reviewed the generated high-half assembly from the prior CI artifact. SSE2 uses `pmulhw` / `pmulhuw`; AVX2 uses `vpmulhw` / `vpmulhuw`. AArch64 uses widening NEON operations for 16/32-bit lanes and scalar `umulh` for 64-bit lanes; x86-64 uses scalar `mulq` for 64-bit lanes. The latter is an ISA limitation rather than evidence of a SIMD 64x64 high-half instruction.
 - Added i586-only scalar floating-point regressions for x87 excess precision and quiet/signaling NaN classification after arithmetic. The precision case chooses a product just below the binary32 halfway point, where an unrounded x87 intermediate would change the final result.
 - Both issues remain PARTIAL until the new probes/tests pass on the current full CI matrix.
+
+- Applied rustfmt's requested single-line signatures to the new signed and unsigned i16x16 high-half-then-shift codegen probes.
