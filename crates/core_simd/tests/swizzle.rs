@@ -299,7 +299,7 @@ struct SwizzleWithUnrelatedLaneBound<const LANES: usize>;
 
 impl<const LANES: usize> SwizzleWithUnrelatedLaneBound<LANES>
 where
-    std::simd::LaneCount<LANES>: std::simd::SupportedLaneCount,
+    core::simd::LaneCount<LANES>: core::simd::SupportedLaneCount,
 {
     fn reorder(input: Simd<usize, 4>) -> Simd<usize, 4> {
         core_simd::simd::simd_swizzle!(input, [1, 3, 0, 2])
