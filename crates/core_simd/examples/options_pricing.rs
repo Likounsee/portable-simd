@@ -35,13 +35,10 @@ pub struct OptionPrice {
 fn normal_cdf(x: f32x4) -> f32x4 {
     let magnitude = x.abs();
     let t = f32x4::splat(1.0) / (f32x4::splat(1.0) + magnitude * f32x4::splat(CDF_P));
-    let polynomial = (((((f32x4::splat(CDF_B5) * t + f32x4::splat(CDF_B4)) * t
-        + f32x4::splat(CDF_B3))
-        * t
-        + f32x4::splat(CDF_B2))
-        * t
-        + f32x4::splat(CDF_B1))
-        * t;
+    let polynomial = f32x4::splat(CDF_B5) * t + f32x4::splat(CDF_B4);
+    let polynomial = polynomial * t + f32x4::splat(CDF_B3);
+    let polynomial = polynomial * t + f32x4::splat(CDF_B2);
+    let polynomial = (polynomial * t + f32x4::splat(CDF_B1)) * t;
     let tail = (-f32x4::splat(0.5) * magnitude * magnitude).exp()
         * f32x4::splat(INV_SQRT_2PI)
         * polynomial;
@@ -120,9 +117,10 @@ pub fn price_batch(inputs: &[OptionInput]) -> Vec<OptionPrice> {
 fn normal_cdf_scalar(x: f32) -> f32 {
     let magnitude = x.abs();
     let t = 1.0 / (1.0 + CDF_P * magnitude);
-    let polynomial = (((((CDF_B5 * t + CDF_B4) * t + CDF_B3) * t + CDF_B2) * t
-        + CDF_B1)
-        * t;
+    let polynomial = CDF_B5 * t + CDF_B4;
+    let polynomial = polynomial * t + CDF_B3;
+    let polynomial = polynomial * t + CDF_B2;
+    let polynomial = (polynomial * t + CDF_B1) * t;
     let tail = (-0.5 * magnitude * magnitude).exp() * INV_SQRT_2PI * polynomial;
     if x < 0.0 { tail } else { 1.0 - tail }
 }
