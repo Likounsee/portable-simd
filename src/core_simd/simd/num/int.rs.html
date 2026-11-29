@@ -639,8 +639,8 @@
 <a href=#639 id=639 data-nosnippet>639</a>                }));
 <a href=#640 id=640 data-nosnippet>640</a>                <span class="kw">let </span>high = ((lhs_chunk * rhs_chunk)
 <a href=#641 id=641 data-nosnippet>641</a>                    &gt;&gt; Simd::&lt;<span class="macro-nonterminal">$wide</span>, <span class="number">8</span>&gt;::splat(&lt;<span class="macro-nonterminal">$ty</span>&gt;::BITS <span class="kw">as </span><span class="macro-nonterminal">$wide</span>))
-<a href=#642 id=642 data-nosnippet>642</a>                    .cast::&lt;<span class="macro-nonterminal">$ty</span>&gt;()
-<a href=#643 id=643 data-nosnippet>643</a>                    .to_array();
+<a href=#642 id=642 data-nosnippet>642</a>                .cast::&lt;<span class="macro-nonterminal">$ty</span>&gt;()
+<a href=#643 id=643 data-nosnippet>643</a>                .to_array();
 <a href=#644 id=644 data-nosnippet>644</a>
 <a href=#645 id=645 data-nosnippet>645</a>                <span class="kw">for </span>lane <span class="kw">in </span><span class="number">0</span>..<span class="number">8 </span>{
 <a href=#646 id=646 data-nosnippet>646</a>                    <span class="kw">if </span>base + lane &lt; <span class="macro-nonterminal">$lanes </span>{
