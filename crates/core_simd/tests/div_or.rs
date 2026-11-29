@@ -788,3 +788,40 @@ mod aarch64_signed_minimum_remainder_operator {
     signed_minimum_remainder_operator_tests!(i64, i64);
     signed_minimum_remainder_operator_tests!(isize, isize);
 }
+
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+#[should_panic(expected = "attempt to divide by zero")]
+fn non_power_of_two_signed_division_operator_rejects_zero() {
+    let lhs = Simd::<i8, 3>::splat(1);
+    let rhs = Simd::from_array([1, 0, 1]);
+    let _ = lhs / rhs;
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+#[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+fn non_power_of_two_signed_remainder_operator_rejects_zero() {
+    let lhs = Simd::<i8, 3>::splat(1);
+    let rhs = Simd::from_array([1, 0, 1]);
+    let _ = lhs % rhs;
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+#[should_panic(expected = "attempt to divide by zero")]
+fn non_power_of_two_unsigned_division_operator_rejects_zero() {
+    let lhs = Simd::<u8, 3>::splat(1);
+    let rhs = Simd::from_array([1, 0, 1]);
+    let _ = lhs / rhs;
+}
+
+#[cfg(target_arch = "aarch64")]
+#[test]
+#[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+fn non_power_of_two_unsigned_remainder_operator_rejects_zero() {
+    let lhs = Simd::<u8, 3>::splat(1);
+    let rhs = Simd::from_array([1, 0, 1]);
+    let _ = lhs % rhs;
+}
