@@ -568,6 +568,10 @@ jobs:
           # target, while x86_64 is covered by the native x86 test matrix.
           - i586-unknown-linux-gnu
           - i686-unknown-linux-gnu
+          # MIPS has distinct NaN encodings; run the float portability suite
+          # under QEMU now that this project uses a pinned nightly toolchain.
+          - mips-unknown-linux-gnu
+          - mips64-unknown-linux-gnuabi64
           - armv7-unknown-linux-gnueabihf
           - thumbv7neon-unknown-linux-gnueabihf # includes neon by default
           - aarch64-unknown-linux-gnu           # includes neon by default
