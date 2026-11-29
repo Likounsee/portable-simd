@@ -830,3 +830,12 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - These tests complement the existing unchecked division/remainder randomized coverage and cross-target codegen probes. CI validation remains queued.
 
 - A follow-up source review removed an accidental duplicate insertion in the signed shift test macro and placed one randomized pass in each signed and unsigned macro; the final source has exactly one 32-batch randomized pass per family.
+
+
+## 2026-11-29 — Reclassify #481 as done in the fork
+
+- Re-read the upstream #481 description: it explicitly says unchecked integer methods had already been stabilized and were simply missing from the older #14 checklist.
+- Verified that this fork exposes unchecked add/sub/mul/div/rem and unchecked shifts on both signed and unsigned integer SIMD traits, with implementations for all ten integer types.
+- Reviewed the scalar parity, boundary, randomized division/remainder, randomized shift, pointer-width shift-count, and cross-target codegen coverage.
+- This is a status correction, not a claim that upstream closed #481 or that the queued CI run passed. Under this inventory's definition, the requested implementation is already present and covered in the fork, so #481 moves from PARTIAL to DONE.
+- Exclusive inventory changes from 30/91 DONE (33.0%) and 24/91 PARTIAL (26.4%) to 31/91 DONE (34.1%) and 23/91 PARTIAL (25.3%).
