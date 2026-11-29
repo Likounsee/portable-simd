@@ -104,7 +104,14 @@ fn intersect_sphere(ray: Ray, sphere: Sphere) -> Option<f32> {
     if discriminant < 0.0 {
         return None;
     }
-    let distance = -half_b - discriminant.sqrt();
+    let root = discriminant.sqrt();
+    let near_distance = -half_b - root;
+    let far_distance = -half_b + root;
+    let distance = if near_distance > EPSILON {
+        near_distance
+    } else {
+        far_distance
+    };
     (distance > EPSILON).then_some(distance)
 }
 
@@ -198,7 +205,13 @@ fn ambient_occlusion_simd(point: Vec3, normal: Vec3) -> f32 {
             let c = ox * ox + oy * oy + oz * oz
                 - f32x4::splat(sphere.radius * sphere.radius);
             let discriminant = half_b * half_b - c;
-            let distance = -half_b - discriminant.sqrt();
+            let root = discriminant.sqrt();
+            let near_distance = -half_b - root;
+            let far_distance = -half_b + root;
+            // If a ray begins inside a sphere, the near root is behind it;
+            // use the positive exit root instead.
+            let distance = near_distance.simd_gt(f32x4::splat(EPSILON))
+                .select(near_distance, far_distance);
             let sphere_hit = discriminant.simd_ge(f32x4::splat(0.0))
                 & distance.simd_gt(f32x4::splat(EPSILON));
             hit_count += sphere_hit.select(f32x4::splat(1.0), f32x4::splat(0.0));
@@ -293,6 +306,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sphere_intersection_uses_exit_root_for_inside_origin() {
+        let sphere = SPHERES[0];
+        let ray = Ray {
+            origin: sphere.center,
+            direction: Vec3::new(1.0, 0.0, 0.0),
+        };
+        let distance = intersect_sphere(ray, sphere).expect("inside ray must hit sphere exit");
+        assert!((distance - sphere.radius).abs() <= 1.0e-6);
+    }
 
     #[test]
     fn simd_ao_matches_scalar_for_varied_surface_normals() {
