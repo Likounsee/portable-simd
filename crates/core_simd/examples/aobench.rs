@@ -323,6 +323,8 @@ mod tests {
         let points_and_normals = [
             (Vec3::new(0.0, 0.0, 0.0), Vec3::new(0.0, 1.0, 0.0)),
             (Vec3::new(0.0, 0.72, 0.0), Vec3::new(0.0, 1.0, 0.0)),
+            // Also exercise exit-root selection when the sample origin is inside a sphere.
+            (SPHERES[0].center, Vec3::new(1.0, 0.0, 0.0)),
             (Vec3::new(-0.5, 0.5, 0.0), Vec3::new(-0.7, 0.4, 0.2).normalized()),
             (Vec3::new(0.3, 0.4, 0.2), Vec3::new(0.3, -0.7, 0.6).normalized()),
         ];
