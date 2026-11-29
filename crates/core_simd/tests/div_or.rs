@@ -789,7 +789,6 @@ mod aarch64_signed_minimum_remainder_operator {
     signed_minimum_remainder_operator_tests!(isize, isize);
 }
 
-
 #[cfg(target_arch = "aarch64")]
 #[test]
 #[should_panic(expected = "attempt to divide by zero")]
