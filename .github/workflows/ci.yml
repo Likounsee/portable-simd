@@ -42,7 +42,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
-        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs
+        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs benchmarks/issue_426_f32x4_codegen.rs
       - name: Build and inspect benchmarks through Cargo
         run: |
           # Compile the diagnostic programs as binaries in an external Cargo
@@ -55,6 +55,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" /tmp/core-simd-benchmark/src/bin/mask_ops_codegen.rs
           cp "$GITHUB_WORKSPACE/benchmarks/integer_endian_codegen.rs" /tmp/core-simd-benchmark/src/bin/integer_endian_codegen.rs
           cp "$GITHUB_WORKSPACE/benchmarks/scatter_f64x8_lto.rs" /tmp/core-simd-benchmark/src/bin/scatter_f64x8_lto.rs
+          cp "$GITHUB_WORKSPACE/benchmarks/issue_426_f32x4_codegen.rs" /tmp/core-simd-benchmark/src/bin/issue_426_f32x4_codegen.rs
           cat > /tmp/core-simd-benchmark/Cargo.toml <<TOML
           [package]
           name = "core-simd-benchmark"
@@ -71,6 +72,7 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin masked_load_store -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/masked-load-store.s,llvm-ir=/tmp/masked-load-store.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin gather_unchecked -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/gather-unchecked.s,llvm-ir=/tmp/gather-unchecked.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_297_integer_reduction -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-297-integer-reduction.s,llvm-ir=/tmp/issue-297-integer-reduction.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_426_f32x4_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-426-f32x4.s,llvm-ir=/tmp/issue-426-f32x4.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin mask_ops_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/mask-ops-codegen.s,llvm-ir=/tmp/mask-ops-codegen.ll
 
           # Capture the same mask operations on independent vector backends.
@@ -114,6 +116,7 @@ jobs:
 
           "$TARGET_DIR/release/masked_load_store"
           "$TARGET_DIR/release/gather_unchecked"
+          "$TARGET_DIR/release/issue_426_f32x4_codegen"
           "$TARGET_DIR/release/mask_ops_codegen"
           "$TARGET_DIR/release/integer_endian_codegen"
 
@@ -160,6 +163,8 @@ jobs:
             /tmp/gather-unchecked-avx2.ll
             /tmp/issue-297-integer-reduction.s
             /tmp/issue-297-integer-reduction.ll
+            /tmp/issue-426-f32x4.s
+            /tmp/issue-426-f32x4.ll
             /tmp/mask-ops-codegen.s
             /tmp/mask-ops-codegen.ll
             /tmp/mask-ops-aarch64.s
