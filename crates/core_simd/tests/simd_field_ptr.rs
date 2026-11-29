@@ -3,19 +3,18 @@
 use core_simd::simd::{
     Simd,
     prelude::simd_field_ptr,
-    ptr::{SimdConstPtr, SimdMutPtr},
 };
 
 #[repr(C)]
 struct Record {
-    tag: u32,
+    _tag: u32,
     value: u64,
 }
 
 #[test]
 fn projects_const_struct_pointers_to_fields() {
     let records = [
-        Record { tag: 1, value: 11 },
+        Record { _tag: 1, value: 11 },
         Record { tag: 2, value: 22 },
         Record { tag: 3, value: 33 },
         Record { tag: 4, value: 44 },
@@ -59,13 +58,14 @@ fn projects_mut_struct_pointers_to_fields() {
 #[test]
 fn packed_field_projection_computes_addresses_without_dereferencing() {
     #[repr(C, packed)]
+    #[allow(dead_code)]
     struct PackedRecord {
-        tag: u8,
+        _tag: u8,
         value: u32,
     }
 
     let mut records = [
-        PackedRecord { tag: 1, value: 11 },
+        PackedRecord { _tag: 1, value: 11 },
         PackedRecord { tag: 2, value: 22 },
         PackedRecord { tag: 3, value: 33 },
         PackedRecord { tag: 4, value: 44 },
