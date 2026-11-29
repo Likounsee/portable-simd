@@ -612,9 +612,49 @@ macro_rules! rotate_right_impl {
 
 macro_rules! mul_high_impl {
     ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, vectorized) => {{
-        let lhs: Simd<$wide, $lanes> = $lhs.cast();
-        let rhs: Simd<$wide, $lanes> = $rhs.cast();
-        ((lhs * rhs) >> Simd::<$wide, $lanes>::splat(<$ty>::BITS as $wide)).cast()
+        // Keep widened multiply/shift vectors at a modest fixed width. Very
+        // large logical vectors can exceed backend vector-width limits and
+        // have produced incorrect lanes on several LLVM targets. Eight
+        // widened lanes keep each operation at or below 512 bits, while
+        // retaining SIMD arithmetic for every chunk.
+        if $lanes > 8 {
+            let lhs = $lhs.to_array();
+            let rhs = $rhs.to_array();
+            let mut result = [0 as $ty; $lanes];
+
+            for base in (0..$lanes).step_by(8) {
+                let lhs_chunk = Simd::<$wide, 8>::from_array(core::array::from_fn(|lane| {
+                    if base + lane < $lanes {
+                        lhs[base + lane] as $wide
+                    } else {
+                        0
+                    }
+                }));
+                let rhs_chunk = Simd::<$wide, 8>::from_array(core::array::from_fn(|lane| {
+                    if base + lane < $lanes {
+                        rhs[base + lane] as $wide
+                    } else {
+                        0
+                    }
+                }));
+                let high = ((lhs_chunk * rhs_chunk)
+                    >> Simd::<$wide, 8>::splat(<$ty>::BITS as $wide))
+                    .cast::<$ty>()
+                    .to_array();
+
+                for lane in 0..8 {
+                    if base + lane < $lanes {
+                        result[base + lane] = high[lane];
+                    }
+                }
+            }
+
+            Simd::from_array(result)
+        } else {
+            let lhs: Simd<$wide, $lanes> = $lhs.cast();
+            let rhs: Simd<$wide, $lanes> = $rhs.cast();
+            ((lhs * rhs) >> Simd::<$wide, $lanes>::splat(<$ty>::BITS as $wide)).cast()
+        }
     }};
     ($ty:ty, $wide:ty, $lanes:ident, $lhs:ident, $rhs:ident, scalar) => {{
         Simd::<$ty, $lanes>::from_array(core::array::from_fn(|lane| {
