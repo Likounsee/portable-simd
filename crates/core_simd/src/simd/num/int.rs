@@ -618,8 +618,11 @@ macro_rules! mul_high_impl {
         // widened lanes keep each operation at or below 512 bits, while
         // retaining SIMD arithmetic for every chunk.
         if $lanes * core::mem::size_of::<$wide>() > 64 {
-            let lhs = $lhs.to_array();
-            let rhs = $rhs.to_array();
+            // Borrow the packed SIMD storage as an array instead of converting the
+            // entire logical vector by value. Optimized builds have miscompiled
+            // to_array() for some large repr(simd, packed) lane counts.
+            let lhs = $lhs.as_array();
+            let rhs = $rhs.as_array();
             let mut result = [0 as $ty; $lanes];
 
             for base in (0..$lanes).step_by(8) {
@@ -667,29 +670,81 @@ macro_rules! mul_high_impl {
         // Compute the unsigned high half with 32-bit limbs, then correct it
         // for two's-complement signed operands: a*b = ua*ub - [a<0]ub*2^64
         // - [b<0]ua*2^64 (modulo 2^128).
-        let lhs_unsigned: Simd<u64, $lanes> = $lhs.cast();
-        let rhs_unsigned: Simd<u64, $lanes> = $rhs.cast();
-        let mask = Simd::<u64, $lanes>::splat(0xffff_ffff);
-        let shift = Simd::<u64, $lanes>::splat(32);
-        let lhs_low = lhs_unsigned & mask;
-        let lhs_high = lhs_unsigned >> shift;
-        let rhs_low = rhs_unsigned & mask;
-        let rhs_high = rhs_unsigned >> shift;
+        //
+        // Keep large logical vectors out of a single LLVM SIMD operation. The
+        // 64-lane u64/i64 forms exceed practical backend vector widths and have
+        // produced incorrect optimized results. Process those shapes in 8-lane
+        // chunks, reading the source through its array view.
+        if $lanes > 8 {
+            let lhs = $lhs.as_array();
+            let rhs = $rhs.as_array();
+            let mut result = [0 as $ty; $lanes];
 
-        let low_product = lhs_low * rhs_low;
-        let cross_left = lhs_low * rhs_high;
-        let cross_right = lhs_high * rhs_low;
-        let high_product = lhs_high * rhs_high;
-        let middle = (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
-        let unsigned_high =
-            high_product + (cross_left >> shift) + (cross_right >> shift) + (middle >> shift);
+            for base in (0..$lanes).step_by(8) {
+                let lhs_chunk = Simd::<$ty, 8>::from_array(core::array::from_fn(|lane| {
+                    if base + lane < $lanes { lhs[base + lane] } else { 0 }
+                }));
+                let rhs_chunk = Simd::<$ty, 8>::from_array(core::array::from_fn(|lane| {
+                    if base + lane < $lanes { rhs[base + lane] } else { 0 }
+                }));
+                let lhs_unsigned: Simd<u64, 8> = lhs_chunk.cast();
+                let rhs_unsigned: Simd<u64, 8> = rhs_chunk.cast();
+                let mask = Simd::<u64, 8>::splat(0xffff_ffff);
+                let shift = Simd::<u64, 8>::splat(32);
+                let lhs_low = lhs_unsigned & mask;
+                let lhs_high = lhs_unsigned >> shift;
+                let rhs_low = rhs_unsigned & mask;
+                let rhs_high = rhs_unsigned >> shift;
 
-        let lhs_negative = $lhs.simd_lt(Simd::splat(0));
-        let rhs_negative = $rhs.simd_lt(Simd::splat(0));
-        let signed_high = unsigned_high
-            - lhs_negative.select(rhs_unsigned, Simd::splat(0))
-            - rhs_negative.select(lhs_unsigned, Simd::splat(0));
-        signed_high.cast::<$ty>()
+                let low_product = lhs_low * rhs_low;
+                let cross_left = lhs_low * rhs_high;
+                let cross_right = lhs_high * rhs_low;
+                let high_product = lhs_high * rhs_high;
+                let middle =
+                    (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
+                let unsigned_high =
+                    high_product + (cross_left >> shift) + (cross_right >> shift) + (middle >> shift);
+
+                let lhs_negative = lhs_chunk.simd_lt(Simd::splat(0));
+                let rhs_negative = rhs_chunk.simd_lt(Simd::splat(0));
+                let signed_high = unsigned_high
+                    - lhs_negative.select(rhs_unsigned, Simd::splat(0))
+                    - rhs_negative.select(lhs_unsigned, Simd::splat(0));
+                let high = signed_high.cast::<$ty>().to_array();
+
+                for lane in 0..8 {
+                    if base + lane < $lanes {
+                        result[base + lane] = high[lane];
+                    }
+                }
+            }
+
+            Simd::from_array(result)
+        } else {
+            let lhs_unsigned: Simd<u64, $lanes> = $lhs.cast();
+            let rhs_unsigned: Simd<u64, $lanes> = $rhs.cast();
+            let mask = Simd::<u64, $lanes>::splat(0xffff_ffff);
+            let shift = Simd::<u64, $lanes>::splat(32);
+            let lhs_low = lhs_unsigned & mask;
+            let lhs_high = lhs_unsigned >> shift;
+            let rhs_low = rhs_unsigned & mask;
+            let rhs_high = rhs_unsigned >> shift;
+
+            let low_product = lhs_low * rhs_low;
+            let cross_left = lhs_low * rhs_high;
+            let cross_right = lhs_high * rhs_low;
+            let high_product = lhs_high * rhs_high;
+            let middle = (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
+            let unsigned_high =
+                high_product + (cross_left >> shift) + (cross_right >> shift) + (middle >> shift);
+
+            let lhs_negative = $lhs.simd_lt(Simd::splat(0));
+            let rhs_negative = $rhs.simd_lt(Simd::splat(0));
+            let signed_high = unsigned_high
+                - lhs_negative.select(rhs_unsigned, Simd::splat(0))
+                - rhs_negative.select(lhs_unsigned, Simd::splat(0));
+            signed_high.cast::<$ty>()
+        }
     }};
 }
 
