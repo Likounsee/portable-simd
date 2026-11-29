@@ -1,6 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{Simd, cmp::SimdPartialOrd};
+use core_simd::simd::{cmp::SimdPartialOrd, Simd};
 
 /// Reproduces upstream issue #356's vector-wide bounds assertion followed by
 /// scalar slice indexing.
@@ -23,10 +23,7 @@ pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u
 /// Every index lane must be strictly smaller than values.len().
 #[inline(never)]
 #[unsafe(no_mangle)]
-pub unsafe fn increment_with_unchecked_indexing(
-    indices: Simd<u32, 8>,
-    values: &mut [u32],
-) {
+pub unsafe fn increment_with_unchecked_indexing(indices: Simd<u32, 8>, values: &mut [u32]) {
     for &index in indices.as_array() {
         // SAFETY: the caller guarantees every index is in bounds.
         let slot = unsafe { values.get_unchecked_mut(index as usize) };
