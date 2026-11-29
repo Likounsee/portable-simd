@@ -42,7 +42,6 @@ pub fn with_exposed_provenance_mut<T, const N: usize>(addr: Simd<usize, N>) -> S
     unsafe { core::intrinsics::simd::simd_with_exposed_provenance(addr) }
 }
 
-
 /// Projects a SIMD vector of pointers to a struct onto one of its fields.
 ///
 /// The field's byte offset is computed with [`core::mem::offset_of!`], then
