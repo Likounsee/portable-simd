@@ -242,7 +242,10 @@ fn camera_ray(x: usize, y: usize, width: usize, height: usize) -> Ray {
 
 fn render_with(width: usize, height: usize, simd: bool) -> Vec<u8> {
     assert!(width > 0 && height > 0, "image dimensions must be non-zero");
-    let mut pixels = Vec::with_capacity(width * height);
+    let pixel_count = width
+        .checked_mul(height)
+        .expect("image dimensions overflow the address space");
+    let mut pixels = Vec::with_capacity(pixel_count);
 
     for y in 0..height {
         for x in 0..width {
@@ -333,5 +336,17 @@ mod tests {
     #[should_panic(expected = "image dimensions must be non-zero")]
     fn rejects_zero_width() {
         render(0, 10);
+    }
+
+    #[test]
+    #[should_panic(expected = "image dimensions must be non-zero")]
+    fn rejects_zero_height() {
+        render(10, 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "image dimensions overflow the address space")]
+    fn rejects_dimension_product_overflow() {
+        render(usize::MAX, 2);
     }
 }
