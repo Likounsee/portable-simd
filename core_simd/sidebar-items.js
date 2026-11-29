@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["simd"]};
+window.SIDEBAR_ITEMS = {"macro":[["simd_field_ptr",1]],"mod":["simd"]};
