@@ -39,7 +39,11 @@ simd_probe!(issue_426_simd_add, add);
 simd_probe!(issue_426_simd_sub, sub);
 simd_probe!(issue_426_simd_mul, mul);
 simd_probe!(issue_426_simd_div, div);
-simd_probe!(issue_426_simd_mul_add, mul_add);
+#[inline(never)]
+#[unsafe(no_mangle)]
+pub fn issue_426_simd_mul_add(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
+    lhs.mul_add(Simd::splat(0.75), rhs)
+}
 
 fn main() {
     let lhs = [1.25, -2.5, 0.0, 17.0];
@@ -53,6 +57,6 @@ fn main() {
     assert_eq!(issue_426_scalar_div(lhs, rhs), issue_426_simd_div(a, b).to_array());
     assert_eq!(
         issue_426_scalar_mul_add(lhs, rhs),
-        issue_426_simd_mul_add(a, Simd::splat(0.75)).to_array()
+        issue_426_simd_mul_add(a, b).to_array()
     );
 }
