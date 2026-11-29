@@ -240,3 +240,50 @@ mod exhaustive_f16_patterns {
         }
     }
 }
+
+// The i586 baseline has no SSE2 and exercises the x87 scalar floating-point
+// path. Keep these probes target-gated so they do not impose x87 assumptions
+// on x86-64 or on 32-bit targets that use SSE2.
+#[cfg(all(target_arch = "x86", not(target_feature = "sse2")))]
+mod x87_scalar_regressions {
+    use core::hint::black_box;
+
+    #[inline(never)]
+    fn multiply_then_subtract(lhs: f32, rhs: f32) -> f32 {
+        lhs * rhs - 1.0
+    }
+
+    #[inline(never)]
+    fn add_one(value: f32) -> f32 {
+        value + 1.0
+    }
+
+    #[test]
+    fn scalar_f32_intermediate_is_rounded_to_binary32() {
+        // The exact product lies just below the halfway point between 1.0 and
+        // the next f32. A correctly rounded f32 intermediate is therefore 1.0,
+        // and subtracting 1.0 must produce +0.0. Keeping excess x87 precision
+        // across the multiply and subtract would instead produce a nonzero value.
+        let lhs = black_box(f32::from_bits(0x3f80_0001));
+        let rhs = black_box(f32::from_bits(0x3f7f_ffff));
+        let rounded_product = black_box(lhs * rhs);
+        let expected = rounded_product - 1.0;
+        assert_eq!(expected.to_bits(), 0.0_f32.to_bits());
+
+        let actual = black_box(multiply_then_subtract(lhs, rhs));
+        assert_eq!(actual.to_bits(), expected.to_bits());
+    }
+
+    #[test]
+    fn scalar_x87_arithmetic_keeps_quiet_and_signaling_nans_nan() {
+        for bits in [0x7f80_0001_u32, 0xff80_0001, 0x7fc0_0001, 0xffc0_0001] {
+            let input = black_box(f32::from_bits(bits));
+            let output = black_box(add_one(input));
+            assert!(
+                output.is_nan(),
+                "input={bits:#010x}, output={:#010x}",
+                output.to_bits()
+            );
+        }
+    }
+}

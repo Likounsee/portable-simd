@@ -933,3 +933,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Replaced raw array equality with a lane-wise comparator: NaNs are compared by classification, signed zeros by their exact bit patterns, and other values by equality. This preserves the negative-zero input and avoids imposing a NaN payload/sign guarantee that the API does not make.
 
 - Applied the final rustfmt wrapping reported for the NaN-aware #426 comparator. The earlier CI run had already confirmed that the comparator itself allows the benchmark to proceed beyond its former NaN assertion failure.
+
+## 2026-11-29 — Deepen #440 codegen and #39 x87 regressions
+
+- Added exported signed and unsigned i16x16 probes for the exact upstream #440 sequence: high-half multiply followed by a right shift. The existing codegen CI compiles this source for SSE2, AVX2, AArch64, and i686, so the resulting artifacts can show whether the high-half instruction survives the following shift.
+- Reviewed the generated high-half assembly from the prior CI artifact. SSE2 uses `pmulhw` / `pmulhuw`; AVX2 uses `vpmulhw` / `vpmulhuw`. AArch64 uses widening NEON operations for 16/32-bit lanes and scalar `umulh` for 64-bit lanes; x86-64 uses scalar `mulq` for 64-bit lanes. The latter is an ISA limitation rather than evidence of a SIMD 64x64 high-half instruction.
+- Added i586-only scalar floating-point regressions for x87 excess precision and quiet/signaling NaN classification after arithmetic. The precision case chooses a product just below the binary32 halfway point, where an unrounded x87 intermediate would change the final result.
+- Both issues remain PARTIAL until the new probes/tests pass on the current full CI matrix.
