@@ -1,0 +1,24 @@
+#![feature(portable_simd)]
+
+use core_simd::simd::{Simd, num::SimdInt};
+
+// Keep each shape in a separate exported function so optimized assembly and
+// LLVM IR expose the exact lowering selected for that vector width.
+macro_rules! mul_high_probe {
+    ($name:ident, $ty:ty, $lanes:literal) => {
+        #[inline(never)]
+        #[unsafe(no_mangle)]
+        pub fn $name(lhs: Simd<$ty, $lanes>, rhs: Simd<$ty, $lanes>) -> Simd<$ty, $lanes> {
+            lhs.mul_high(rhs)
+        }
+    };
+}
+
+mul_high_probe!(mul_high_i16x8, i16, 8);
+mul_high_probe!(mul_high_i16x16, i16, 16);
+mul_high_probe!(mul_high_i16x32, i16, 32);
+mul_high_probe!(mul_high_i32x4, i32, 4);
+mul_high_probe!(mul_high_i32x8, i32, 8);
+mul_high_probe!(mul_high_i32x16, i32, 16);
+mul_high_probe!(mul_high_i64x4, i64, 4);
+mul_high_probe!(mul_high_i64x8, i64, 8);

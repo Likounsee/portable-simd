@@ -42,7 +42,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
-        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs
+        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs
       - name: Build and inspect benchmarks through Cargo
         run: |
           # Compile the diagnostic programs as binaries in an external Cargo
@@ -88,6 +88,12 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/wasm-ascii.s,llvm-ir=/tmp/wasm-ascii.ll
           # Reproduce issue #356 on the x86-64 SSE2 baseline and compare
           # safe vector-assert + slice-index codegen with unchecked indexing.
+          # Inspect high-half multiply lowering at representative widths and lane counts.
+          cp "$GITHUB_WORKSPACE/benchmarks/mul_high_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=asm=/tmp/mul-high-sse2.s,llvm-ir=/tmp/mul-high-sse2.ll
+          AVX2_MUL_TARGET_DIR="$RUNNER_TEMP/core-simd-mul-high-avx2-target"
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$AVX2_MUL_TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+avx2 --emit=asm=/tmp/mul-high-avx2.s,llvm-ir=/tmp/mul-high-avx2.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mul-high-aarch64.s,llvm-ir=/tmp/mul-high-aarch64.ll
           cp "$GITHUB_WORKSPACE/benchmarks/gather_bounds_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=asm=/tmp/gather-bounds.s,llvm-ir=/tmp/gather-bounds.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target loongarch64-unknown-linux-gnu --release --lib -- -C target-feature=+lsx --emit=asm=/tmp/mask-ops-loongarch64-lsx.s,llvm-ir=/tmp/mask-ops-loongarch64-lsx.ll
@@ -151,6 +157,12 @@ jobs:
             /tmp/wasm-ascii.ll
             /tmp/gather-bounds.s
             /tmp/gather-bounds.ll
+            /tmp/mul-high-sse2.s
+            /tmp/mul-high-sse2.ll
+            /tmp/mul-high-avx2.s
+            /tmp/mul-high-avx2.ll
+            /tmp/mul-high-aarch64.s
+            /tmp/mul-high-aarch64.ll
             /tmp/mask-ops-loongarch64-lsx.s
             /tmp/mask-ops-loongarch64-lsx.ll
             /tmp/integer-endian-codegen.s
