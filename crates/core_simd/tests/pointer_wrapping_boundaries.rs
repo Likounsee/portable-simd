@@ -147,4 +147,15 @@ fn pointer_wrapping_arithmetic_matches_scalar_at_integer_boundaries() {
     check_mut_pointer_arithmetic::<u32, 6>();
     check_const_pointer_arithmetic::<u32, 7>();
     check_mut_pointer_arithmetic::<u32, 7>();
+
+    // Larger pointee sizes catch byte-scaling errors that a u8-only test
+    // cannot reveal, for both power-of-two and odd lane counts.
+    check_const_pointer_arithmetic::<u64, 3>();
+    check_mut_pointer_arithmetic::<u64, 3>();
+    check_const_pointer_arithmetic::<u64, 8>();
+    check_mut_pointer_arithmetic::<u64, 8>();
+    check_const_pointer_arithmetic::<u128, 3>();
+    check_mut_pointer_arithmetic::<u128, 3>();
+    check_const_pointer_arithmetic::<u128, 8>();
+    check_mut_pointer_arithmetic::<u128, 8>();
 }

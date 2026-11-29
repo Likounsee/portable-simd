@@ -202,3 +202,46 @@ fn mutable_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
     assert_eq!(actual_add, expected_add);
     assert_eq!(actual_sub, expected_sub);
 }
+
+
+#[repr(C)]
+struct NestedPayload {
+    _prefix: u16,
+    value: u64,
+}
+
+#[repr(C)]
+struct NestedRecord {
+    _tag: u8,
+    payload: NestedPayload,
+}
+
+#[test]
+fn nested_field_projection_composes_and_evaluates_each_base_once() {
+    use core::cell::Cell;
+
+    let records = [
+        NestedRecord { _tag: 1, payload: NestedPayload { _prefix: 10, value: 101 } },
+        NestedRecord { _tag: 2, payload: NestedPayload { _prefix: 20, value: 202 } },
+        NestedRecord { _tag: 3, payload: NestedPayload { _prefix: 30, value: 303 } },
+        NestedRecord { _tag: 4, payload: NestedPayload { _prefix: 40, value: 404 } },
+    ];
+    let calls = Cell::new(0);
+    let make_pointers = || {
+        calls.set(calls.get() + 1);
+        Simd::<*const NestedRecord, 4>::from_array(
+            core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
+        )
+    };
+
+    // The macro accepts nested projections, and its base expression must be
+    // evaluated exactly once even when that expression has observable effects.
+    let payloads: Simd<*const NestedPayload, 4> =
+        simd_field_ptr!(make_pointers(), NestedRecord, payload);
+    assert_eq!(calls.get(), 1);
+    let values: Simd<*const u64, 4> =
+        simd_field_ptr!(payloads, NestedPayload, value);
+
+    // SAFETY: every projected pointer refers to a live, initialized u64 field.
+    assert_eq!(unsafe { values.to_array().map(|pointer| *pointer) }, [101, 202, 303, 404]);
+}

@@ -849,3 +849,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The corrected source is committed directly to `main`; CI must compile the new head before this regression can be considered validated.
 
 - Applied the same pointer-width mask correction to the standalone fat-LTO benchmark, so the reproducer itself remains portable if the benchmark target matrix is expanded to 32-bit architectures.
+
+
+## 2026-11-29 — Deepen #459 pointer projection and arithmetic coverage
+
+- Added nested `repr(C)` field projection: a SIMD vector of pointers to an outer record is projected to a nested payload, then to its scalar value field, and the final pointers are safely dereferenced.
+- The nested projection test passes a side-effecting pointer-producing expression into `simd_field_ptr!` and asserts it is evaluated exactly once, guarding the macro's single-evaluation contract.
+- Expanded generic const/mut pointer arithmetic boundary checks to u64 and u128 pointees, for both odd (3) and power-of-two (8) lane counts. This checks element-size scaling for 8- and 16-byte pointees, not only u8/u32.
+- Enum-variant matching remains a separate API/design problem; this batch strengthens the struct-pointer half of #459 without claiming to solve enum layout/discriminant semantics.
