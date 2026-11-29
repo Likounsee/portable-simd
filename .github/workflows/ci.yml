@@ -84,6 +84,14 @@ jobs:
           sed '/^fn main()/,$d' "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" > /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mask-ops-aarch64.s,llvm-ir=/tmp/mask-ops-aarch64.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/mask-ops-wasm32-simd128.s,llvm-ir=/tmp/mask-ops-wasm32-simd128.ll
+          # Compare the partial-issue probes on independent vector backends.
+          # These are compile-only diagnostics: the generated IR/assembly is
+          # archived for review; they are not runtime performance claims.
+          for issue in 426_f32x4 343_slice_load_store 325_float_to_int 264_mask8_bitmask; do
+            cp "$GITHUB_WORKSPACE/benchmarks/issue_${issue}_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
+            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/issue-${issue}-aarch64.s,llvm-ir=/tmp/issue-${issue}-aarch64.ll
+            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/issue-${issue}-wasm32.s,llvm-ir=/tmp/issue-${issue}-wasm32.ll
+          done
           # Reproduce upstream #320 and compare portable-SIMD codegen with the
           # native wasm SIMD reference in the same optimized module.
           cp "$GITHUB_WORKSPACE/benchmarks/wasm_ascii_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
@@ -174,6 +182,22 @@ jobs:
             /tmp/issue-325-float-to-int.ll
             /tmp/issue-264-mask8-bitmask.s
             /tmp/issue-264-mask8-bitmask.ll
+            /tmp/issue-426-f32x4-aarch64.s
+            /tmp/issue-426-f32x4-aarch64.ll
+            /tmp/issue-426-f32x4-wasm32.s
+            /tmp/issue-426-f32x4-wasm32.ll
+            /tmp/issue-343-slice-load-store-aarch64.s
+            /tmp/issue-343-slice-load-store-aarch64.ll
+            /tmp/issue-343-slice-load-store-wasm32.s
+            /tmp/issue-343-slice-load-store-wasm32.ll
+            /tmp/issue-325-float-to-int-aarch64.s
+            /tmp/issue-325-float-to-int-aarch64.ll
+            /tmp/issue-325-float-to-int-wasm32.s
+            /tmp/issue-325-float-to-int-wasm32.ll
+            /tmp/issue-264-mask8-bitmask-aarch64.s
+            /tmp/issue-264-mask8-bitmask-aarch64.ll
+            /tmp/issue-264-mask8-bitmask-wasm32.s
+            /tmp/issue-264-mask8-bitmask-wasm32.ll
             /tmp/mask-ops-codegen.s
             /tmp/mask-ops-codegen.ll
             /tmp/mask-ops-aarch64.s
