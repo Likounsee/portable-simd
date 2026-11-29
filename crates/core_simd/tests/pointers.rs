@@ -143,7 +143,9 @@ macro_rules! common_tests {
                     value: lane as u32 + 10,
                 });
                 let pointers = Simd::<*$constness PackedRecord, LANES>::from_array(
-                    core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
+                    core::array::from_fn(|lane| {
+                        core::ptr::addr_of_mut!(records[lane]) as *$constness PackedRecord
+                    }),
                 );
                 let fields: Simd<*$constness u32, LANES> =
                     simd_field_ptr!(pointers, PackedRecord, value);
