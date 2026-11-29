@@ -1,6 +1,9 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{Simd, num::{SimdInt, SimdUint}};
+use core_simd::simd::{
+    Simd,
+    num::{SimdInt, SimdUint},
+};
 
 // Keep each shape in a separate exported function so optimized assembly and
 // LLVM IR expose the exact lowering selected for that vector width.
