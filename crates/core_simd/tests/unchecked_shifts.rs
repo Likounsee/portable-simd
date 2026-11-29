@@ -109,7 +109,6 @@ macro_rules! unsigned_shift_tests {
                     });
                     assert_eq!(left.to_array(), expected_left);
                     assert_eq!(right.to_array(), expected_right);
-                }
 
                     // Random full-width unsigned values exercise logical right
                     // shifts and arbitrary valid per-lane counts.
@@ -144,6 +143,7 @@ macro_rules! unsigned_shift_tests {
                         assert_eq!(random_left.to_array(), expected_left);
                         assert_eq!(random_right.to_array(), expected_right);
                     }
+                }
 
                 fn unchecked_shifts_at_max_valid_count<const LANES: usize>() {
                     let lhs = Simd::<$ty, LANES>::splat(<$ty>::MAX);
