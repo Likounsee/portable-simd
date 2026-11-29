@@ -24,15 +24,20 @@ macro_rules! signed_tests {
                         2 => 0,
                         _ => 2,
                     });
-                    let fallback = 77 as $ty;
-                    let expected_div =
-                        core::array::from_fn(|lane| lhs[lane].checked_div(rhs[lane]).unwrap_or(fallback));
-                    let expected_rem =
-                        core::array::from_fn(|lane| lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback));
+                    // Distinct fallback values ensure selection is lane-wise rather
+                    // than accidentally broadcasting one scalar fallback.
+                    let fallback: [$ty; LANES] =
+                        core::array::from_fn(|lane| (lane as $ty).wrapping_add(77));
+                    let expected_div = core::array::from_fn(|lane| {
+                        lhs[lane].checked_div(rhs[lane]).unwrap_or(fallback[lane])
+                    });
+                    let expected_rem = core::array::from_fn(|lane| {
+                        lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback[lane])
+                    });
 
                     let lhs = Simd::<$ty, LANES>::from_array(lhs);
                     let rhs = Simd::<$ty, LANES>::from_array(rhs);
-                    let fallback = Simd::splat(fallback);
+                    let fallback = Simd::from_array(fallback);
 
                     assert_eq!(lhs.div_or(rhs, fallback).to_array(), expected_div);
                     assert_eq!(lhs.rem_or(rhs, fallback).to_array(), expected_rem);
@@ -61,15 +66,20 @@ macro_rules! unsigned_tests {
                         2 => 2,
                         _ => 1,
                     });
-                    let fallback = 77 as $ty;
-                    let expected_div =
-                        core::array::from_fn(|lane| lhs[lane].checked_div(rhs[lane]).unwrap_or(fallback));
-                    let expected_rem =
-                        core::array::from_fn(|lane| lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback));
+                    // Distinct fallback values ensure selection is lane-wise rather
+                    // than accidentally broadcasting one scalar fallback.
+                    let fallback: [$ty; LANES] =
+                        core::array::from_fn(|lane| (lane as $ty).wrapping_add(77));
+                    let expected_div = core::array::from_fn(|lane| {
+                        lhs[lane].checked_div(rhs[lane]).unwrap_or(fallback[lane])
+                    });
+                    let expected_rem = core::array::from_fn(|lane| {
+                        lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback[lane])
+                    });
 
                     let lhs = Simd::<$ty, LANES>::from_array(lhs);
                     let rhs = Simd::<$ty, LANES>::from_array(rhs);
-                    let fallback = Simd::splat(fallback);
+                    let fallback = Simd::from_array(fallback);
 
                     assert_eq!(lhs.div_or(rhs, fallback).to_array(), expected_div);
                     assert_eq!(lhs.rem_or(rhs, fallback).to_array(), expected_rem);
