@@ -8,7 +8,8 @@ use core_simd::simd::prelude::*;
 /// Applies a row-major homogeneous 4x4 transform to a triangle.
 ///
 /// The three vertices occupy three SIMD lanes; the fourth lane is padding.
-/// Perspective division is applied after the matrix multiplication.
+/// Perspective division is applied after the matrix multiplication. The matrix
+/// must produce a nonzero homogeneous `w` for each of the three vertices.
 pub fn transform_triangle(
     vertices: [[f32; 3]; 3],
     matrix: [[f32; 4]; 4],
@@ -30,10 +31,13 @@ pub fn transform_triangle(
         + y * f32x4::splat(matrix[2][1])
         + z * f32x4::splat(matrix[2][2])
         + w * f32x4::splat(matrix[2][3]);
-    let tw = x * f32x4::splat(matrix[3][0])
+    let mut tw = x * f32x4::splat(matrix[3][0])
         + y * f32x4::splat(matrix[3][1])
         + z * f32x4::splat(matrix[3][2])
         + w * f32x4::splat(matrix[3][3]);
+    // The fourth lane is padding, not a vertex. Keep its divisor nonzero so
+    // the vector divide never evaluates 0/0 for that unused lane.
+    tw.set(3, 1.0);
 
     let tx = (tx / tw).to_array();
     let ty = (ty / tw).to_array();
