@@ -232,34 +232,47 @@ fn run_case(source: &[f32; LANES], len: usize, enabled: [bool; LANES], mask_name
 }
 
 fn run_unaligned_cases() {
-    // Shift the slice start by each possible f32 alignment within a 16-byte
-    // SSE register. This checks both semantics and codegen for non-aligned
-    // addresses without ever reading outside the supplied slice.
+    // Shift both the source and destination slice starts through every f32
+    // alignment within a 16-byte SSE register. Each backing array gets its own
+    // aligned base so the tested offsets are independent of stack placement.
     let source: [f32; LANES + 8] = core::array::from_fn(|lane| lane as f32 + 0.5);
     let value = Simd::from_array([10.0_f32, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0]);
     let enabled = [true, false, true, true, false, true, false, true];
-    let address = source.as_ptr().addr();
-    let aligned_start = ((16 - (address & 15)) & 15) / core::mem::size_of::<f32>();
+    let source_address = source.as_ptr().addr();
+    let source_aligned_start =
+        ((16 - (source_address & 15)) & 15) / core::mem::size_of::<f32>();
+
+    let mut simd_storage = [SENTINEL; LANES + 8];
+    let mut scalar_storage = [SENTINEL; LANES + 8];
+    let simd_address = simd_storage.as_ptr().addr();
+    let scalar_address = scalar_storage.as_ptr().addr();
+    let simd_aligned_start =
+        ((16 - (simd_address & 15)) & 15) / core::mem::size_of::<f32>();
+    let scalar_aligned_start =
+        ((16 - (scalar_address & 15)) & 15) / core::mem::size_of::<f32>();
 
     for offset in 0..4 {
-        let start = aligned_start + offset;
-        let slice = &source[start..start + LANES];
+        let source_start = source_aligned_start + offset;
+        let slice = &source[source_start..source_start + LANES];
+        let simd_start = simd_aligned_start + offset;
+        let scalar_start = scalar_aligned_start + offset;
+        let simd_output = &mut simd_storage[simd_start..simd_start + LANES];
+        let scalar_output = &mut scalar_storage[scalar_start..scalar_start + LANES];
+
         assert_eq!(simd_load_all(slice), scalar_load_all(slice));
         assert_eq!(simd_load(slice, enabled), scalar_load(slice, enabled));
 
-        let mut simd_output = [SENTINEL; LANES];
-        let mut scalar_output = [SENTINEL; LANES];
-        simd_store_all(value, &mut simd_output);
-        scalar_store_all(value, &mut scalar_output);
+        simd_store_all(value, simd_output);
+        scalar_store_all(value, scalar_output);
         assert_eq!(simd_output, scalar_output);
 
         simd_output.fill(SENTINEL);
         scalar_output.fill(SENTINEL);
-        simd_store(value, &mut simd_output, enabled);
-        scalar_store(value, &mut scalar_output, enabled);
+        simd_store(value, simd_output, enabled);
+        scalar_store(value, scalar_output, enabled);
         assert_eq!(simd_output, scalar_output);
 
-        println!("\\nfull-width slice element offset={offset}");
+        println!("\\nsource/destination element offset={offset}");
         measure("SIMD load_select (all)", || {
             black_box(simd_load_all(black_box(slice)));
         });
@@ -273,28 +286,28 @@ fn run_unaligned_cases() {
             black_box(scalar_load(black_box(slice), black_box(enabled)));
         });
         measure("SIMD store_select (all)", || {
-            simd_store_all(black_box(value), black_box(&mut simd_output));
-            black_box(&simd_output);
+            simd_store_all(black_box(value), black_box(&mut *simd_output));
+            black_box(&*simd_output);
         });
         measure("scalar zip store", || {
-            scalar_store_all(black_box(value), black_box(&mut scalar_output));
-            black_box(&scalar_output);
+            scalar_store_all(black_box(value), black_box(&mut *scalar_output));
+            black_box(&*scalar_output);
         });
         measure("SIMD masked store", || {
             simd_store(
                 black_box(value),
-                black_box(&mut simd_output),
+                black_box(&mut *simd_output),
                 black_box(enabled),
             );
-            black_box(&simd_output);
+            black_box(&*simd_output);
         });
         measure("scalar masked store", || {
             scalar_store(
                 black_box(value),
-                black_box(&mut scalar_output),
+                black_box(&mut *scalar_output),
                 black_box(enabled),
             );
-            black_box(&scalar_output);
+            black_box(&*scalar_output);
         });
     }
 }
