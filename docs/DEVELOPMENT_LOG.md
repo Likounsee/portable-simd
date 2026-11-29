@@ -880,3 +880,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Scalar `f32::sqrt` calls in the same example are inherent methods, which made the missing SIMD extension-trait import easy to overlook during local source review.
 - Imported `StdFloat` explicitly, matching the working `nbody` and `options_pricing` examples. This restores method resolution for SIMD square roots without changing scalar square roots or the AO algorithm.
 - Both Windows x86-64 and macOS AArch64 CI jobs independently reported the same compiler error. The fix is committed directly to `main`; the full example matrix must rerun before #110 is considered validated.
+
+## 2026-11-29 — Extend AArch64 signed minimum-divisor coverage (#427)
+
+- The earlier AArch64 regression focused on remainder because LLVM had a historical SIMD remainder lowering failure for non-power-of-two vectors with signed-minimum divisor lanes.
+- Extended the safe-wrapper regression to verify both div_or and rem_or against scalar checked_div / checked_rem results for i8, i16, i32, i64, and isize, with three- and five-lane vectors.
+- Extended the AArch64 raw-operator regression to check both division and remainder for signed-minimum divisor lanes at 3, 5, 6, and 7 lanes. This independently covers the raw division path instead of inferring it from safe-wrapper behavior.
+- These are regression-coverage improvements; they do not claim the AArch64 workaround is unnecessary or that CI has passed.

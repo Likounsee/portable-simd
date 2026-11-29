@@ -609,14 +609,18 @@ macro_rules! signed_minimum_remainder_tests {
                     _ => 3,
                 });
                 let fallback = 77 as $ty;
-                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                let expected_div: [$ty; LANES] = core::array::from_fn(|lane| {
+                    lhs[lane].checked_div(rhs[lane]).unwrap_or(fallback)
+                });
+                let expected_rem: [$ty; LANES] = core::array::from_fn(|lane| {
                     lhs[lane].checked_rem(rhs[lane]).unwrap_or(fallback)
                 });
 
-                let actual = Simd::<$ty, LANES>::from_array(lhs)
-                    .rem_or(Simd::from_array(rhs), Simd::splat(fallback));
-
-                assert_eq!(actual.to_array(), expected);
+                let lhs = Simd::<$ty, LANES>::from_array(lhs);
+                let rhs = Simd::from_array(rhs);
+                let fallback = Simd::splat(fallback);
+                assert_eq!(lhs.div_or(rhs, fallback).to_array(), expected_div);
+                assert_eq!(lhs.rem_or(rhs, fallback).to_array(), expected_rem);
             }
 
             #[test]
@@ -756,13 +760,17 @@ macro_rules! signed_minimum_remainder_operator_tests {
                     3 => -5,
                     _ => 2,
                 });
-                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                let expected_div: [$ty; LANES] = core::array::from_fn(|lane| {
+                    lhs[lane].checked_div(rhs[lane]).unwrap_or(<$ty>::MIN)
+                });
+                let expected_rem: [$ty; LANES] = core::array::from_fn(|lane| {
                     lhs[lane].checked_rem(rhs[lane]).unwrap_or(0)
                 });
 
-                let actual = Simd::<$ty, LANES>::from_array(lhs)
-                    % Simd::<$ty, LANES>::from_array(rhs);
-                assert_eq!(actual.to_array(), expected);
+                let lhs = Simd::<$ty, LANES>::from_array(lhs);
+                let rhs = Simd::<$ty, LANES>::from_array(rhs);
+                assert_eq!((lhs / rhs).to_array(), expected_div);
+                assert_eq!((lhs % rhs).to_array(), expected_rem);
             }
 
             #[test]
@@ -792,11 +800,11 @@ macro_rules! signed_minimum_remainder_operator_tests {
 mod aarch64_signed_minimum_remainder_operator {
     use super::*;
 
-    signed_minimum_remainder_operator_tests!(i8, i8);
-    signed_minimum_remainder_operator_tests!(i16, i16);
-    signed_minimum_remainder_operator_tests!(i32, i32);
-    signed_minimum_remainder_operator_tests!(i64, i64);
-    signed_minimum_remainder_operator_tests!(isize, isize);
+    signed_minimum_divisor_operator_tests!(i8, i8);
+    signed_minimum_divisor_operator_tests!(i16, i16);
+    signed_minimum_divisor_operator_tests!(i32, i32);
+    signed_minimum_divisor_operator_tests!(i64, i64);
+    signed_minimum_divisor_operator_tests!(isize, isize);
 }
 
 #[cfg(target_arch = "aarch64")]
