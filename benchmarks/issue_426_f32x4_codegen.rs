@@ -46,30 +46,44 @@ pub fn issue_426_simd_mul_add(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32,
     lhs.mul_add_relaxed(Simd::splat(0.75), rhs)
 }
 
+fn assert_float_lanes_match(expected: [f32; 4], actual: [f32; 4]) {
+    for lane in 0..4 {
+        if expected[lane].is_nan() {
+            // NaN payloads and signs are not part of this arithmetic contract.
+            assert!(actual[lane].is_nan(), "lane {lane}: {actual:?}");
+        } else if expected[lane] == 0.0 {
+            // Preserve the sign of zero when comparing the exact finite result.
+            assert_eq!(actual[lane].to_bits(), expected[lane].to_bits(), "lane {lane}");
+        } else {
+            assert_eq!(actual[lane], expected[lane], "lane {lane}");
+        }
+    }
+}
+
 fn main() {
     let lhs = [1.25, -2.5, 0.0, 17.0];
     let rhs = [3.0, 4.0, -0.0, 0.125];
     let a = Simd::<f32, 4>::from_array(lhs);
     let b = Simd::<f32, 4>::from_array(rhs);
 
-    assert_eq!(
+    assert_float_lanes_match(
         issue_426_scalar_add(lhs, rhs),
-        issue_426_simd_add(a, b).to_array()
+        issue_426_simd_add(a, b).to_array(),
     );
-    assert_eq!(
+    assert_float_lanes_match(
         issue_426_scalar_sub(lhs, rhs),
-        issue_426_simd_sub(a, b).to_array()
+        issue_426_simd_sub(a, b).to_array(),
     );
-    assert_eq!(
+    assert_float_lanes_match(
         issue_426_scalar_mul(lhs, rhs),
-        issue_426_simd_mul(a, b).to_array()
+        issue_426_simd_mul(a, b).to_array(),
     );
-    assert_eq!(
+    assert_float_lanes_match(
         issue_426_scalar_div(lhs, rhs),
-        issue_426_simd_div(a, b).to_array()
+        issue_426_simd_div(a, b).to_array(),
     );
-    assert_eq!(
+    assert_float_lanes_match(
         issue_426_scalar_mul_add(lhs, rhs),
-        issue_426_simd_mul_add(a, b).to_array()
+        issue_426_simd_mul_add(a, b).to_array(),
     );
 }

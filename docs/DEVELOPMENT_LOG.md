@@ -925,3 +925,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Added `scripts/check-target-features.sh` to inspect rustc's built-in target cfg for the standard x86-64, i586/i686, AArch64, ARMv7, and Thumbv7+NEON triples.
 - The script asserts the documented SSE/SSE2 and NEON baselines, including negative assertions for i586 and the non-NEON ARMv7 hard-float target.
 - Wired the check into the quality CI job and linked it from the beginner guide. This guards the documentation against future target-spec drift; it does not claim coverage of custom JSON targets or every architecture-specific feature combination.
+
+## 2026-11-29 — Fix NaN-aware equality in the #426 codegen probe
+
+- The standalone benchmark build reached the #426 scalar/SIMD parity assertions and failed on the division lane where +0.0 is divided by -0.0.
+- Both implementations returned NaN, but array `assert_eq!` treats NaN as unequal to itself. This was a false-negative in the benchmark's comparison, not a scalar/SIMD arithmetic mismatch.
+- Replaced raw array equality with a lane-wise comparator: NaNs are compared by classification, signed zeros by their exact bit patterns, and other values by equality. This preserves the negative-zero input and avoids imposing a NaN payload/sign guarantee that the API does not make.
