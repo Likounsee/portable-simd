@@ -563,10 +563,10 @@ macro_rules! signed_large_lane_mul_high_test {
             let mut state = 0x9e37_79b9_7f4a_7c15_u64;
             for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
                 let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
+                    BOUNDARIES[((base + lane) % 64) / BOUNDARIES.len()]
                 });
                 let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane * 3) % BOUNDARIES.len()]
+                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
                 });
                 let actual = Simd::<$ty, LANES>::from_array(lhs)
                     .mul_high(Simd::from_array(rhs))
@@ -611,10 +611,10 @@ macro_rules! unsigned_large_lane_mul_high_test {
             let mut state = 0xd1b5_4a32_d192_ed03_u64;
             for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
                 let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
+                    BOUNDARIES[((base + lane) % 64) / BOUNDARIES.len()]
                 });
                 let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane * 3) % BOUNDARIES.len()]
+                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
                 });
                 let actual = Simd::<$ty, LANES>::from_array(lhs)
                     .mul_high(Simd::from_array(rhs))
