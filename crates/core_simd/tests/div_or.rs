@@ -722,7 +722,6 @@ mod aarch64_operator_divrem {
     unsigned_operator_tests!(unsigned_usize, usize);
 }
 
-
 // Exercise the raw remainder operator with a signed-MIN divisor on AArch64.
 // The safe rem_or tests above cover this case, but the operator has its own
 // lowering guard and must be checked independently for non-power-of-two shapes.
