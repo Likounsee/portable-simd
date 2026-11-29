@@ -104,11 +104,8 @@ pub fn price_batch(inputs: &[OptionInput]) -> Vec<OptionPrice> {
         let (calls, puts) = price_four(spot, strike, rate, maturity, volatility);
         let calls = calls.to_array();
         let puts = puts.to_array();
-        for index in 0..chunk.len() {
-            prices.push(OptionPrice {
-                call: calls[index],
-                put: puts[index],
-            });
+        for (call, put) in calls.into_iter().zip(puts).take(chunk.len()) {
+            prices.push(OptionPrice { call, put });
         }
     }
     prices
