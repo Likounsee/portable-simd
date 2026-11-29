@@ -58,8 +58,14 @@ pub fn simd_store_u8x16(input: Simd<u8, 16>, output: &mut [u8; 16]) {
 fn main() {
     let source32 = [1, 2, 3, 4];
     let source8 = core::array::from_fn(|i| (i * 13) as u8);
-    assert_eq!(scalar_load_u32x4(&source32), simd_load_u32x4(&source32).to_array());
-    assert_eq!(scalar_load_u8x16(&source8), simd_load_u8x16(&source8).to_array());
+    assert_eq!(
+        scalar_load_u32x4(&source32),
+        simd_load_u32x4(&source32).to_array()
+    );
+    assert_eq!(
+        scalar_load_u8x16(&source8),
+        simd_load_u8x16(&source8).to_array()
+    );
 
     let mut scalar32 = [0; 4];
     let mut vector32 = [0; 4];

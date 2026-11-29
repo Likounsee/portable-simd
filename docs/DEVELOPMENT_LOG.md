@@ -913,3 +913,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The all-byte-pairs regression in `issue_366_maddubs` incorrectly expected a single unsigned-by-signed product for each output lane.
 - The operation under test sums two adjacent products before saturating to i16. Since the exhaustive case splats the same input byte across all lanes, its scalar oracle must therefore calculate `2 * unsigned * signed` before clamping.
 - Corrected the oracle; the SIMD implementation itself was not changed. The previous CI failure was a test-oracle bug, not evidence of an implementation mismatch.
+
+## 2026-11-29 — Format standalone code-generation benchmarks
+
+- The full CI quality gate now runs rustfmt separately over the standalone benchmark crate, not only the workspace members.
+- Its first pass identified formatting drift in the scatter LTO reproducer, mul_high shape list, f32x4 arithmetic probe, and slice load/store probe.
+- Applied the exact rustfmt output to those four files. No benchmark semantics or generated-code inputs were intentionally changed.

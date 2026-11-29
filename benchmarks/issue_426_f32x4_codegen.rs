@@ -33,7 +33,8 @@ scalar_probe!(issue_426_scalar_add, |a: f32, b: f32| a + b);
 scalar_probe!(issue_426_scalar_sub, |a: f32, b: f32| a - b);
 scalar_probe!(issue_426_scalar_mul, |a: f32, b: f32| a * b);
 scalar_probe!(issue_426_scalar_div, |a: f32, b: f32| a / b);
-scalar_probe!(issue_426_scalar_mul_add, |a: f32, b: f32| a.mul_add(0.75, b));
+scalar_probe!(issue_426_scalar_mul_add, |a: f32, b: f32| a
+    .mul_add(0.75, b));
 
 simd_probe!(issue_426_simd_add, |a, b| a + b);
 simd_probe!(issue_426_simd_sub, |a, b| a - b);
@@ -51,10 +52,22 @@ fn main() {
     let a = Simd::<f32, 4>::from_array(lhs);
     let b = Simd::<f32, 4>::from_array(rhs);
 
-    assert_eq!(issue_426_scalar_add(lhs, rhs), issue_426_simd_add(a, b).to_array());
-    assert_eq!(issue_426_scalar_sub(lhs, rhs), issue_426_simd_sub(a, b).to_array());
-    assert_eq!(issue_426_scalar_mul(lhs, rhs), issue_426_simd_mul(a, b).to_array());
-    assert_eq!(issue_426_scalar_div(lhs, rhs), issue_426_simd_div(a, b).to_array());
+    assert_eq!(
+        issue_426_scalar_add(lhs, rhs),
+        issue_426_simd_add(a, b).to_array()
+    );
+    assert_eq!(
+        issue_426_scalar_sub(lhs, rhs),
+        issue_426_simd_sub(a, b).to_array()
+    );
+    assert_eq!(
+        issue_426_scalar_mul(lhs, rhs),
+        issue_426_simd_mul(a, b).to_array()
+    );
+    assert_eq!(
+        issue_426_scalar_div(lhs, rhs),
+        issue_426_simd_div(a, b).to_array()
+    );
     assert_eq!(
         issue_426_scalar_mul_add(lhs, rhs),
         issue_426_simd_mul_add(a, b).to_array()

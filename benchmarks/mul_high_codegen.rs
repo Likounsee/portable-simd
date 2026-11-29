@@ -34,7 +34,6 @@ mul_high_probe!(mul_high_u32x16, u32, 16);
 mul_high_probe!(mul_high_u64x4, u64, 4);
 mul_high_probe!(mul_high_u64x8, u64, 8);
 
-
 mul_high_probe!(mul_high_i8x47, i8, 47);
 mul_high_probe!(mul_high_i8x56, i8, 56);
 mul_high_probe!(mul_high_i8x64, i8, 64);

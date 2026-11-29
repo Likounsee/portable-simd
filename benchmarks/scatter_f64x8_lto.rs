@@ -22,10 +22,12 @@ fn main() {
         Simd::splat(1),
     );
     assert_eq!(original[1], 1.0);
-    assert!(original
-        .iter()
-        .enumerate()
-        .all(|(index, value)| index == 1 || *value == 0.0));
+    assert!(
+        original
+            .iter()
+            .enumerate()
+            .all(|(index, value)| index == 1 || *value == 0.0)
+    );
 
     // Also lower distinct indices, sparse masks, and a deliberately offset
     // slice base through the same non-inlined LTO boundary.
