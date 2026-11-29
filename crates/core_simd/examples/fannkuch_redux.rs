@@ -164,6 +164,11 @@ mod tests {
     }
 
     #[test]
+    fn known_fannkuch_redux_result_for_nine() {
+        assert_eq!(fannkuch_redux(9), (8629, 30));
+    }
+
+    #[test]
     fn matches_scalar_reference_across_small_permutation_spaces() {
         // n=9 adds a larger permutation space while remaining practical for CI.
         for n in 1..=9 {
