@@ -37,6 +37,8 @@ jobs:
           persist-credentials: false
       - name: Run rustfmt
         run: cargo fmt --all -- --check
+      - name: Run regression tests for every portable SIMD example
+        run: cargo test -p core_simd --examples
       - name: Compile AVX-512 swizzle implementations without executing them
         run: cargo check -p core_simd --lib
         env:
