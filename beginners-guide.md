@@ -150,6 +150,8 @@ A common design is to keep the algorithm and data handling portable, isolate a s
 
 CPU SIMD normally describes operations over several lanes held in a vector register. GPUs commonly expose a related but different model called **SIMT** (*Single Instruction, Multiple Threads*): groups of threads execute the same instruction stream, while each thread has its own logical state. SIMT and SIMD both exploit data parallelism, but they have different execution, memory, divergence, and programming models. A CPU SIMD vector is not simply a GPU warp.
 
+**SPMD** (*Single Program, Multiple Data*) describes a programming model in which the same program is run for many logical data instances. Those instances may be implemented by separate scalar threads, by GPU SIMT execution, or by vectorized CPU operations. SPMD describes how work is expressed and organized; SIMD describes an execution mechanism that applies one operation across vector lanes.
+
 Some newer CPU architectures also support **scalable** or vector-length-agnostic vector instructions. Arm SVE and RISC-V V are examples: the physical vector length can vary between implementations, and programs are expected to operate in terms of the available vector length rather than assuming one fixed register width. The portable `Simd<T, N>` API uses a compile-time, fixed lane count, so it is not a complete abstraction of every vector-length-agnostic programming model.
 
 ## Size, Alignment, and Unsafe Code
