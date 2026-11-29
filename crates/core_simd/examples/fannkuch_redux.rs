@@ -114,6 +114,7 @@ pub fn fannkuch_redux(n: usize) -> (i32, i32) {
     (checksum, max_flips as i32)
 }
 
+#[cfg(test)]
 fn scalar_reference(n: usize) -> (i32, i32) {
     let mut permutation: Vec<u8> = (0..n as u8).collect();
     let mut counters = [0_usize; MAX_N];
