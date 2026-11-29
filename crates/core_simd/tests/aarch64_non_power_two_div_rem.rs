@@ -182,7 +182,6 @@ unsigned_non_power_of_two_tests!(u32_cases, u32);
 unsigned_non_power_of_two_tests!(u64_cases, u64);
 unsigned_non_power_of_two_tests!(usize_cases, usize);
 
-
 // Directly exercise the raw integer operators, rather than only the safe
 // wrappers. This covers the AArch64 odd-lane fallback and signed wrapping
 // behavior for MIN / -1.
@@ -214,10 +213,22 @@ macro_rules! signed_raw_operator_tests {
                 }
             }
 
-            #[test] fn three_lanes() { check::<3>(); }
-            #[test] fn five_lanes() { check::<5>(); }
-            #[test] fn six_lanes() { check::<6>(); }
-            #[test] fn seven_lanes() { check::<7>(); }
+            #[test]
+            fn three_lanes() {
+                check::<3>();
+            }
+            #[test]
+            fn five_lanes() {
+                check::<5>();
+            }
+            #[test]
+            fn six_lanes() {
+                check::<6>();
+            }
+            #[test]
+            fn seven_lanes() {
+                check::<7>();
+            }
         }
     };
 }
@@ -250,10 +261,22 @@ macro_rules! unsigned_raw_operator_tests {
                 }
             }
 
-            #[test] fn three_lanes() { check::<3>(); }
-            #[test] fn five_lanes() { check::<5>(); }
-            #[test] fn six_lanes() { check::<6>(); }
-            #[test] fn seven_lanes() { check::<7>(); }
+            #[test]
+            fn three_lanes() {
+                check::<3>();
+            }
+            #[test]
+            fn five_lanes() {
+                check::<5>();
+            }
+            #[test]
+            fn six_lanes() {
+                check::<6>();
+            }
+            #[test]
+            fn seven_lanes() {
+                check::<7>();
+            }
         }
     };
 }
