@@ -7,7 +7,7 @@ use core_simd::simd::{Mask, Simd};
 fn scatter_f64x8(
     target_slice: &mut [f64],
     values: Simd<f64, 8>,
-    mask: Mask<i64, 8>,
+    mask: Mask<isize, 8>,
     indices: Simd<usize, 8>,
 ) {
     values.scatter_select(target_slice, mask, indices);
@@ -21,7 +21,7 @@ fn assert_scatter_case(
 ) {
     let mut storage = vec![-1234.5_f64; 132];
     let target = &mut storage[offset..offset + 129];
-    let mask = Mask::<i64, 8>::from_array(mask);
+    let mask = Mask::<isize, 8>::from_array(mask);
     scatter_f64x8(
         target,
         Simd::from_array(input),

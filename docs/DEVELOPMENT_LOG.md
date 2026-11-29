@@ -839,3 +839,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Reviewed the scalar parity, boundary, randomized division/remainder, randomized shift, pointer-width shift-count, and cross-target codegen coverage.
 - This is a status correction, not a claim that upstream closed #481 or that the queued CI run passed. Under this inventory's definition, the requested implementation is already present and covered in the fork, so #481 moves from PARTIAL to DONE.
 - Exclusive inventory changes from 30/91 DONE (33.0%) and 24/91 PARTIAL (26.4%) to 31/91 DONE (34.1%) and 23/91 PARTIAL (25.3%).
+
+
+## 2026-11-29 — Fix #290 scatter test portability on 32-bit targets
+
+- The current-head CI run exposed a real compile error in `scatter_f64x8.rs`: the helper declared `Mask<i64, 8>`, but `scatter_select` requires `Mask<isize, 8>`.
+- These types alias each other on 64-bit targets, which hid the mistake; they are distinct on i686, so both macOS CI jobs and the Windows i686 AVX2 compile failed.
+- Changed the helper and test mask construction to use the API's exact `Mask<isize, 8>` type. The f64 data lanes and issue #290 reproducer are unchanged.
+- The corrected source is committed directly to `main`; CI must compile the new head before this regression can be considered validated.
