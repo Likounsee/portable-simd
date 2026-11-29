@@ -2,7 +2,7 @@
 
 //! A compact ambient-occlusion renderer with four-ray SIMD batches.
 //!
-//! Run with: cargo run -p core_simd --example aobench -- [width] [height] [output.ppm]
+//! Run with: cargo run -p core_simd --example aobench -- [width] [height] [output.pgm]
 //! Test with: cargo test -p core_simd --example aobench
 
 use core_simd::simd::prelude::*;
@@ -92,7 +92,6 @@ const SPHERES: [Sphere; 2] = [
 
 #[derive(Clone, Copy)]
 struct Hit {
-    distance: f32,
     point: Vec3,
     normal: Vec3,
 }
@@ -134,7 +133,6 @@ fn intersect_scene(ray: Ray) -> Option<Hit> {
 
     if closest.is_finite() {
         Some(Hit {
-            distance: closest,
             point: ray.origin + ray.direction * closest,
             normal,
         })
