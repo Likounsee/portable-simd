@@ -619,7 +619,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-cross-${{ matrix.target }}-${{ matrix.target_feature }}-
       - name: Setup Rust
-        run: rustup target add ${TARGET}
+        run: |
+          case "${TARGET}" in
+            mips-unknown-linux-gnu|mips64-unknown-linux-gnuabi64)
+              # The pinned Cross target definitions build these standard
+              # libraries from rust-src instead of installing a rustup target.
+              echo "Using Cross build-std for ${TARGET}";;
+            *)
+              rustup target add "${TARGET}";;
+          esac
         env:
           TARGET: ${{ matrix.target }}
 
