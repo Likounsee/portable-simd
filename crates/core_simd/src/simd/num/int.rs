@@ -617,7 +617,7 @@ macro_rules! mul_high_impl {
         // have produced incorrect lanes on several LLVM targets. Eight
         // widened lanes keep each operation at or below 512 bits, while
         // retaining SIMD arithmetic for every chunk.
-        if $lanes > 8 {
+        if $lanes * core::mem::size_of::<$wide>() > 64 {
             let lhs = $lhs.to_array();
             let rhs = $rhs.to_array();
             let mut result = [0 as $ty; $lanes];
