@@ -6,6 +6,7 @@
 //! Test with: cargo test -p core_simd --example aobench
 
 use core_simd::simd::prelude::*;
+use std_float::StdFloat;
 use std::f32::consts::PI;
 
 const LANES: usize = 4;

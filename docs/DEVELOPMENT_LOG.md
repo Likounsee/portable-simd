@@ -872,3 +872,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The expanded all-example CI gate found that `normal_cdf_scalar` and `price_scalar` were compiled into the ordinary example binary but only referenced by its `cfg(test)` regression module. With warnings denied, this produced dead-code errors.
 - Marked both scalar reference helpers `#[cfg(test)]`: they remain available to the Black-Scholes SIMD-vs-scalar tests, but are no longer compiled into the standalone demonstration binary where they are unused.
 - This is a build hygiene correction discovered by the new example regression gate; it does not change the SIMD pricing implementation or output.
+
+
+## 2026-11-29 — Fix Aobench SIMD square-root trait import
+
+- The new all-example Debug/Release CI gate found that `aobench` called `sqrt()` on `Simd<f32, 4>` without importing `std_float::StdFloat`.
+- Scalar `f32::sqrt` calls in the same example are inherent methods, which made the missing SIMD extension-trait import easy to overlook during local source review.
+- Imported `StdFloat` explicitly, matching the working `nbody` and `options_pricing` examples. This restores method resolution for SIMD square roots without changing scalar square roots or the AO algorithm.
+- Both Windows x86-64 and macOS AArch64 CI jobs independently reported the same compiler error. The fix is committed directly to `main`; the full example matrix must rerun before #110 is considered validated.
