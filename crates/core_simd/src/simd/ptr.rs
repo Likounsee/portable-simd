@@ -57,6 +57,8 @@ pub fn with_exposed_provenance_mut<T, const N: usize>(addr: Simd<usize, N>) -> S
 /// dereference or validate those pointers. Any later access must still obey
 /// the usual raw-pointer validity and alignment requirements. In particular,
 /// fields of packed structs may be unaligned and require unaligned access.
+/// The projected field must be sized; SIMD pointer casts currently support only
+/// zero-sized pointer metadata.
 ///
 /// The pointer casts and wrapping byte offsets preserve the provenance of each
 /// input pointer.
