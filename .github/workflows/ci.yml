@@ -105,6 +105,10 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mul-high-aarch64.s,llvm-ir=/tmp/mul-high-aarch64.ll
           cp "$GITHUB_WORKSPACE/benchmarks/gather_bounds_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=asm=/tmp/gather-bounds.s,llvm-ir=/tmp/gather-bounds.ll
+          # Restore the mask probe: the preceding WASM, bounds-check, and mul_high
+          # steps replace src/lib.rs, so compiling without this copy would archive
+          # the wrong source under a mask-operations artifact name.
+          cp "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target loongarch64-unknown-linux-gnu --release --lib -- -C target-feature=+lsx --emit=asm=/tmp/mask-ops-loongarch64-lsx.s,llvm-ir=/tmp/mask-ops-loongarch64-lsx.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin integer_endian_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/integer-endian-codegen.s,llvm-ir=/tmp/integer-endian-codegen.ll
 
@@ -146,7 +150,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: masked-load-store-codegen-${{ github.sha }}
+          name: portable-simd-codegen-${{ github.sha }}
           path: |
             /tmp/masked-load-store.s
             /tmp/masked-load-store.ll
