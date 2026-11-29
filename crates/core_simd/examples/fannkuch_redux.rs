@@ -175,7 +175,7 @@ mod tests {
     }
 
     #[test]
-    fn handles_batches_with_one_two_and_three_valid_lanes() {
+    fn handles_partial_final_batches() {
         for n in [2, 3, 4, 5] {
             assert_eq!(fannkuch_redux(n), scalar_reference(n));
         }
