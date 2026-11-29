@@ -42,7 +42,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
-        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs benchmarks/issue_426_f32x4_codegen.rs
+        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs benchmarks/issue_426_f32x4_codegen.rs benchmarks/issue_343_slice_load_store_codegen.rs benchmarks/issue_325_float_to_int_codegen.rs benchmarks/issue_264_mask8_bitmask_codegen.rs
       - name: Build and inspect benchmarks through Cargo
         run: |
           # Compile the diagnostic programs as binaries in an external Cargo
@@ -56,6 +56,9 @@ jobs:
           cp "$GITHUB_WORKSPACE/benchmarks/integer_endian_codegen.rs" /tmp/core-simd-benchmark/src/bin/integer_endian_codegen.rs
           cp "$GITHUB_WORKSPACE/benchmarks/scatter_f64x8_lto.rs" /tmp/core-simd-benchmark/src/bin/scatter_f64x8_lto.rs
           cp "$GITHUB_WORKSPACE/benchmarks/issue_426_f32x4_codegen.rs" /tmp/core-simd-benchmark/src/bin/issue_426_f32x4_codegen.rs
+          cp "$GITHUB_WORKSPACE/benchmarks/issue_343_slice_load_store_codegen.rs" /tmp/core-simd-benchmark/src/bin/issue_343_slice_load_store_codegen.rs
+          cp "$GITHUB_WORKSPACE/benchmarks/issue_325_float_to_int_codegen.rs" /tmp/core-simd-benchmark/src/bin/issue_325_float_to_int_codegen.rs
+          cp "$GITHUB_WORKSPACE/benchmarks/issue_264_mask8_bitmask_codegen.rs" /tmp/core-simd-benchmark/src/bin/issue_264_mask8_bitmask_codegen.rs
           cat > /tmp/core-simd-benchmark/Cargo.toml <<TOML
           [package]
           name = "core-simd-benchmark"
@@ -73,6 +76,9 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin gather_unchecked -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/gather-unchecked.s,llvm-ir=/tmp/gather-unchecked.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_297_integer_reduction -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-297-integer-reduction.s,llvm-ir=/tmp/issue-297-integer-reduction.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_426_f32x4_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-426-f32x4.s,llvm-ir=/tmp/issue-426-f32x4.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_343_slice_load_store_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-343-slice-load-store.s,llvm-ir=/tmp/issue-343-slice-load-store.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_325_float_to_int_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-325-float-to-int.s,llvm-ir=/tmp/issue-325-float-to-int.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin issue_264_mask8_bitmask_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/issue-264-mask8-bitmask.s,llvm-ir=/tmp/issue-264-mask8-bitmask.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin mask_ops_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/mask-ops-codegen.s,llvm-ir=/tmp/mask-ops-codegen.ll
 
           # Capture the same mask operations on independent vector backends.
