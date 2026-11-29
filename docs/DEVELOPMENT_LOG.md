@@ -748,3 +748,13 @@ This is the change ledger for the `Likounsee/portable-simd` fork. It replaces a 
 - The implementations currently in the tree match their documented restrictions: SIMD element implementations are limited to supported primitive lane types and thin pointers; mask elements are signed integer types with canonical all-zero/all-one lane values; cast implementations are limited to supported primitive numeric SIMD element types.
 - Reviewed the public unchecked gather/load APIs in `vector.rs`: their safety requirements are documented, enabled lanes are the only lanes accessed by masked operations, and the unchecked gather helper initializes its passthrough lane before invoking the intrinsic.
 - No concrete defect was found in this focused pass, so no runtime code was changed. This is not a formal proof and does not replace target-by-target intrinsic validation or the full Miri matrix.
+
+
+### 2026-11-29 — Vectorize unchecked integer SIMD division and remainder
+
+- Replaced per-lane scalar unchecked integer division/remainder with the portable SIMD intrinsics on non-AArch64 targets.
+- Enabled the same intrinsic path for power-of-two AArch64 vectors; retained scalar fallback for non-power-of-two AArch64 shapes because the existing backend regression affects those layouts.
+- Preserved the unchecked safety contracts: nonzero divisors and no signed MIN / -1 overflow.
+- Added an optimized code-generation probe for signed and unsigned 8/16/32/64-bit lanes, with SSE2, AVX2, AArch64, and WASM builds in CI.
+- Existing lane-count-generated correctness tests cover signed/unsigned types and odd vector widths; the new CI builds provide the backend validation.
+- Validation is pending on the next full GitHub Actions run; no performance improvement is claimed until the generated artifacts are inspected.
