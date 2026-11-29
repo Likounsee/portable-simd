@@ -11,6 +11,7 @@ cargo test -p core_simd --example stencil
 cargo test -p core_simd --example triangle_xform
 cargo test -p core_simd --example options_pricing
 cargo test -p core_simd --example slice_sum
+cargo test -p core_simd --example fannkuch_redux
 ```
 
 The `mandelbrot` example renders the escape-time fractal four pixels at a time
@@ -28,3 +29,5 @@ The `triangle_xform` example transforms three 3D vertices in parallel using a ho
 The `options_pricing` example evaluates European call and put prices with a four-lane Black-Scholes implementation. It handles arbitrary batch lengths, uses safe neutral padding for the final partial vector, and checks its results against a scalar reference and a known at-the-money price.
 
 The `slice_sum` example sums arbitrary-length `u64` slices with eight-lane SIMD vectors and a scalar tail. It checks every short tail length, multiple full vectors, and wrapping overflow against a scalar reference. The companion timing benchmark lives in `benchmarks/slice_sum.rs`.
+
+The `fannkuch_redux` example batches four independent permutations per SIMD vector. It uses per-lane masks to apply different prefix reversals in parallel, then checks the checksum and maximum flip count against a scalar reference for small permutation spaces.
