@@ -668,5 +668,14 @@ mod issue_440_large_lane_shapes {
     unsigned_large_lane_mul_high_test!(u64x16_release_regression, u64, u128, 16);
     unsigned_large_lane_mul_high_test!(u64x32_release_regression, u64, u128, 32);
     unsigned_large_lane_mul_high_test!(u64x64_release_regression, u64, u128, 64);
+
+    // Pointer-sized integers select different implementation strategies on
+    // 32-bit and 64-bit targets. Keep the large-vector path covered on both.
+    signed_large_lane_mul_high_test!(isizex16_release_regression, isize, i128, 16);
+    signed_large_lane_mul_high_test!(isizex32_release_regression, isize, i128, 32);
+    signed_large_lane_mul_high_test!(isizex64_release_regression, isize, i128, 64);
+    unsigned_large_lane_mul_high_test!(usizex16_release_regression, usize, u128, 16);
+    unsigned_large_lane_mul_high_test!(usizex32_release_regression, usize, u128, 32);
+    unsigned_large_lane_mul_high_test!(usizex64_release_regression, usize, u128, 64);
 }
 
