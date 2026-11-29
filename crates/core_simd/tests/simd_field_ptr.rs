@@ -15,9 +15,9 @@ struct Record {
 fn projects_const_struct_pointers_to_fields() {
     let records = [
         Record { _tag: 1, value: 11 },
-        Record { tag: 2, value: 22 },
-        Record { tag: 3, value: 33 },
-        Record { tag: 4, value: 44 },
+        Record { _tag: 2, value: 22 },
+        Record { _tag: 3, value: 33 },
+        Record { _tag: 4, value: 44 },
     ];
     let pointers = Simd::<*const Record, 4>::from_array(
         core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
@@ -33,10 +33,10 @@ fn projects_const_struct_pointers_to_fields() {
 #[test]
 fn projects_mut_struct_pointers_to_fields() {
     let mut records = [
-        Record { tag: 1, value: 11 },
-        Record { tag: 2, value: 22 },
-        Record { tag: 3, value: 33 },
-        Record { tag: 4, value: 44 },
+        Record { _tag: 1, value: 11 },
+        Record { _tag: 2, value: 22 },
+        Record { _tag: 3, value: 33 },
+        Record { _tag: 4, value: 44 },
     ];
     let pointers = Simd::<*mut Record, 4>::from_array(
         core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
@@ -66,9 +66,9 @@ fn packed_field_projection_computes_addresses_without_dereferencing() {
 
     let mut records = [
         PackedRecord { _tag: 1, value: 11 },
-        PackedRecord { tag: 2, value: 22 },
-        PackedRecord { tag: 3, value: 33 },
-        PackedRecord { tag: 4, value: 44 },
+        PackedRecord { _tag: 2, value: 22 },
+        PackedRecord { _tag: 3, value: 33 },
+        PackedRecord { _tag: 4, value: 44 },
     ];
     let pointers = Simd::<*mut PackedRecord, 4>::from_array(
         core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
