@@ -629,6 +629,9 @@ jobs:
         target_feature: [default]
         include:
           - { target: powerpc64le-unknown-linux-gnu, target_feature: "+vsx" }
+          # Compare the ARMv7 VFP baseline with ARMv7 + NEON explicitly;
+          # thumbv7neon is a separate Thumb-mode target, not this ARM-mode case.
+          - { target: armv7-unknown-linux-gnueabihf, target_feature: "+neon" }
           # Fails due to QEMU floating point errors, probably handling subnormals incorrectly.
           # This target is somewhat redundant, since ppc64le has altivec as well.
           # - { target: powerpc-unknown-linux-gnu, target_feature: "+altivec" }

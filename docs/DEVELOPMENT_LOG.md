@@ -942,3 +942,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Both issues remain PARTIAL until the new probes/tests pass on the current full CI matrix.
 
 - Applied rustfmt's requested single-line signatures to the new signed and unsigned i16x16 high-half-then-shift codegen probes.
+
+## 2026-11-29 — Add the missing ARMv7 + NEON compatibility run (#13, #39)
+
+- The issue #13 checklist explicitly asks for both AArch64 vs Thumbv7+NEON and AArch64 vs ARMv7+NEON. The matrix had the former and ARMv7 without NEON, but did not separately execute the latter.
+- Added a Cross/QEMU run for `armv7-unknown-linux-gnueabihf` with `-Ctarget-feature=+neon`, alongside the existing default ARMv7 VFP run and `thumbv7neon-unknown-linux-gnueabihf` run.
+- Each Cross matrix entry runs the full test suite in both Debug and Release. This fills a real target-configuration gap in the requested architecture comparison; #13 and #39 remain PARTIAL until the expanded matrix passes.
