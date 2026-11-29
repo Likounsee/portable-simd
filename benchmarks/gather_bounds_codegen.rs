@@ -11,9 +11,10 @@ pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u
         values.len() > u32::MAX as usize || indices.simd_lt(Simd::splat(values.len() as u32)).all()
     );
 
-    for &index in indices.as_array() {
-        values[index as usize] += 1;
-    }
+    indices
+        .as_array()
+        .iter()
+        .for_each(|index| values[*index as usize] += 1);
 }
 
 /// Scalar checked-indexing baseline, without the vector-wide assertion.
@@ -34,9 +35,9 @@ pub fn increment_with_scalar_bounds_check(indices: Simd<u32, 8>, values: &mut [u
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub unsafe fn increment_with_unchecked_indexing(indices: Simd<u32, 8>, values: &mut [u32]) {
-    for &index in indices.as_array() {
+    indices.as_array().iter().for_each(|index| {
         // SAFETY: the caller guarantees every index is in bounds.
-        let slot = unsafe { values.get_unchecked_mut(index as usize) };
+        let slot = unsafe { values.get_unchecked_mut(*index as usize) };
         *slot += 1;
-    }
+    });
 }
