@@ -111,8 +111,8 @@ macro_rules! unsigned_shift_tests {
                     assert_eq!(right.to_array(), expected_right);
                 }
 
-// Random full-width values exercise logical shifts and
-                    // arbitrary valid per-lane counts.
+                    // Random full-width unsigned values exercise logical right
+                    // shifts and arbitrary valid per-lane counts.
                     let mut state = 0xd1b5_4a32_d192_ed03_u128;
                     for _ in 0..32 {
                         let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
@@ -145,7 +145,7 @@ macro_rules! unsigned_shift_tests {
                         assert_eq!(random_right.to_array(), expected_right);
                     }
 
-                                    fn unchecked_shifts_at_max_valid_count<const LANES: usize>() {
+                fn unchecked_shifts_at_max_valid_count<const LANES: usize>() {
                     let lhs = Simd::<$ty, LANES>::splat(<$ty>::MAX);
                     let rhs = Simd::<$ty, LANES>::splat((<$ty>::BITS - 1) as $ty);
                     // SAFETY: BITS - 1 is the largest valid shift count.
