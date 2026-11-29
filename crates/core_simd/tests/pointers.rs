@@ -4,6 +4,7 @@ use core_simd::simd::{
     Simd,
     ptr::{self, SimdConstPtr, SimdMutPtr},
 };
+use core_simd::simd::prelude::simd_field_ptr;
 
 macro_rules! common_tests {
     { $constness:ident } => {
@@ -168,11 +169,9 @@ mod const_ptr {
             let pointers = Simd::<*const Record, LANES>::from_array(
                 core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
             );
-            let fields = pointers
-                .cast::<u8>()
-                .wrapping_add(Simd::splat(core::mem::offset_of!(Record, value)))
-                .cast::<u64>()
-                .to_array();
+            let fields: Simd<*const u64, LANES> =
+                simd_field_ptr!(pointers, Record, value);
+            let fields = fields.to_array();
 
             // SAFETY: repr(C) gives the field a stable byte offset; each
             // projected pointer is aligned and points to an initialized field.
@@ -335,11 +334,9 @@ mod mut_ptr {
             let pointers = Simd::<*mut Record, LANES>::from_array(
                 core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
             );
-            let fields = pointers
-                .cast::<u8>()
-                .wrapping_add(Simd::splat(core::mem::offset_of!(Record, value)))
-                .cast::<u64>()
-                .to_array();
+            let fields: Simd<*mut u64, LANES> =
+                simd_field_ptr!(pointers, Record, value);
+            let fields = fields.to_array();
 
             // SAFETY: each pointer addresses the distinct, properly aligned
             // value field of one live record.
