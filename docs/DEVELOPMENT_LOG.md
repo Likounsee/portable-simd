@@ -794,3 +794,11 @@ This is the change ledger for the `Likounsee/portable-simd` fork. It replaces a 
 ## 2026-11-29 — CI-driven repair of the #292 swizzle regression test
 
 The first current-head CI attempt reached the macOS test job and failed while compiling `crates/core_simd/tests/swizzle.rs`: the local `SupportedTestLaneCount` marker used only in a const-generic where-clause triggered `dead_code`, and the repository promotes warnings to errors. The marker is intentionally compile-time-only, so annotate that trait with a narrowly scoped `#[allow(dead_code)]` and explain why. This preserves the #292 inference regression test without exporting a fake public API or depending on private standard-library lane-count markers. Re-run the full matrix before treating #292 as complete.
+
+
+## 2026-11-29 — Broaden #440 odd-lane codegen coverage
+
+- Extended `benchmarks/mul_high_codegen.rs` with optimized-codegen entry points for i8/u8 at 47, 56, and 64 lanes and i32/u32 at 47 and 56 lanes.
+- The existing CI job already compiles the same benchmark source for x86-64 SSE2, x86-64 AVX2, AArch64, and i686 and archives the resulting LLVM IR and assembly. These added entry points therefore make the widened-product chunk boundaries visible in all four existing compiler/target builds without adding a separate CI job.
+- The 47/56 shapes exercise partial and exact eight-lane tails across every widened integer family, complementing the existing i16/u16 and i64/u64 odd-lane probes.
+- This is expanded compile/codegen coverage, not a claim that the current queued CI run has passed.

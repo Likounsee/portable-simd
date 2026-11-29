@@ -34,6 +34,18 @@ mul_high_probe!(mul_high_u32x16, u32, 16);
 mul_high_probe!(mul_high_u64x4, u64, 4);
 mul_high_probe!(mul_high_u64x8, u64, 8);
 
+
+mul_high_probe!(mul_high_i8x47, i8, 47);
+mul_high_probe!(mul_high_i8x56, i8, 56);
+mul_high_probe!(mul_high_i8x64, i8, 64);
+mul_high_probe!(mul_high_u8x47, u8, 47);
+mul_high_probe!(mul_high_u8x56, u8, 56);
+mul_high_probe!(mul_high_u8x64, u8, 64);
+mul_high_probe!(mul_high_i32x47, i32, 47);
+mul_high_probe!(mul_high_i32x56, i32, 56);
+mul_high_probe!(mul_high_u32x47, u32, 47);
+mul_high_probe!(mul_high_u32x56, u32, 56);
+
 mul_high_probe!(mul_high_i16x47, i16, 47);
 mul_high_probe!(mul_high_i16x56, i16, 56);
 mul_high_probe!(mul_high_u16x47, u16, 47);
