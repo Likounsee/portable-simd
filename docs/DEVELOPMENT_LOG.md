@@ -901,3 +901,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The previous zero-divisor panic tests used three lanes, which only exercised the AArch64 non-power-of-two scalar fallback.
 - Added matching four-lane tests for both integer division and remainder. Four lanes take the power-of-two branch and therefore verify that the vector-wide guard rejects a zero divisor before the SIMD intrinsic is reached.
 - The new checks cover all five signed and all five unsigned integer types, in addition to the existing three-lane cases.
+
+## 2026-11-29 — Fix dot_product example regression-test scope (#110)
+
+- The new all-example CI gate compiled the ported examples and caught a test-only name-resolution error in dot_product.
+- The smoke test had a local `use super::*`, but the second regression test was a sibling function and could not see that local import.
+- Moved the import to the test module scope so both tests can access the example's dot-product functions. No production algorithm or example output changed.
