@@ -122,7 +122,7 @@ These are the implementation-side priorities after this audit:
 
 1. **Reproduce and measure codegen reports:** #494, #472, #303, #264, #146, #321, #343, #325, #297, #426 and #356. For each, keep a minimal example, compiler version, target CPU/features, optimized LLVM IR, assembly and (where relevant) benchmark.
 2. **Close safety/portability gaps:** #341, #463, #439, #427, #39, #13 and #12. Add regression tests for concrete failures rather than broad tolerance changes.
-3. **Finish existing implementation coverage:** #14, #16, #29, #68, #110, #187, #240 and #106. Reconcile old checklists with the actual current implementation and current LLVM support.
+3. **Finish existing implementation coverage:** #16, #110, #187 and #240. Reconcile old checklists with the actual current implementation and current LLVM support; #14, #29, #68 and #106 have been moved out of this queue because their fork-side checklists are now covered.
 4. **Keep performance work honest:** #495 and #494 are not solved by adding tests alone. They require current compiler evidence; if the root cause is rustc/LLVM, file or update the corresponding upstream compiler issue rather than adding fragile target-specific workarounds.
 
 ## API-owner proposal queue
