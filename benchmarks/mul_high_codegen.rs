@@ -8,10 +8,7 @@ macro_rules! mul_high_probe {
     ($name:ident, $ty:ty, $lanes:literal) => {
         #[inline(never)]
         #[unsafe(no_mangle)]
-        pub fn $name(
-            lhs: Simd<$ty, $lanes>,
-            rhs: Simd<$ty, $lanes>,
-        ) -> Simd<$ty, $lanes> {
+        pub fn $name(lhs: Simd<$ty, $lanes>, rhs: Simd<$ty, $lanes>) -> Simd<$ty, $lanes> {
             lhs.mul_high(rhs)
         }
     };

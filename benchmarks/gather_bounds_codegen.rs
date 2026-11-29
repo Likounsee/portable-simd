@@ -16,7 +16,6 @@ pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u
     }
 }
 
-
 /// Scalar checked-indexing baseline, without the vector-wide assertion.
 /// Comparing this with the asserted and unchecked variants separates the
 /// cost of per-lane bounds checks from the cost of the SIMD assertion.
