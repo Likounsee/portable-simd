@@ -346,6 +346,31 @@ mod tests {
                 "SIMD AO {simd} differs from scalar AO {scalar}",
             );
         }
+
+        // Sweep deterministic positions and directions through the scene.
+        // This exercises different sphere/plane hit combinations and all
+        // four-ray batches without introducing a random-number dependency.
+        for sample in 0..32 {
+            let angle = sample as f32 * 0.37;
+            let point = Vec3::new(
+                angle.cos() * 0.65,
+                0.08 + (sample % 7) as f32 * 0.11,
+                angle.sin() * 0.55,
+            );
+            let normal = Vec3::new(
+                angle.sin() + 0.13,
+                0.25 + (sample % 5) as f32 * 0.17,
+                angle.cos() - 0.19,
+            )
+            .normalized();
+
+            let simd = ambient_occlusion_simd(point, normal);
+            let scalar = ambient_occlusion_scalar(point, normal);
+            assert!(
+                (simd - scalar).abs() <= 1.0e-6,
+                "SIMD AO {simd} differs from scalar AO {scalar} at sample {sample}",
+            );
+        }
     }
 
     #[test]
