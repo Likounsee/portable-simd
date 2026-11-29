@@ -195,12 +195,9 @@ macro_rules! signed_raw_operator_tests {
                 const RHS: [$ty; 6] = [<$ty>::MIN, -3, -1, 1, 3, <$ty>::MAX];
 
                 for base in (0..36).step_by(LANES) {
-                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                        LHS[((base + lane) % 36) / 6]
-                    });
-                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                        RHS[(base + lane) % 6]
-                    });
+                    let lhs: [$ty; LANES] =
+                        core::array::from_fn(|lane| LHS[((base + lane) % 36) / 6]);
+                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| RHS[(base + lane) % 6]);
                     let expected_div: [$ty; LANES] =
                         core::array::from_fn(|lane| lhs[lane].wrapping_div(rhs[lane]));
                     let expected_rem: [$ty; LANES] =
@@ -243,12 +240,9 @@ macro_rules! unsigned_raw_operator_tests {
                 const RHS: [$ty; 6] = [1, 2, 3, 5, <$ty>::MAX / 2, <$ty>::MAX];
 
                 for base in (0..36).step_by(LANES) {
-                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                        LHS[((base + lane) % 36) / 6]
-                    });
-                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                        RHS[(base + lane) % 6]
-                    });
+                    let lhs: [$ty; LANES] =
+                        core::array::from_fn(|lane| LHS[((base + lane) % 36) / 6]);
+                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| RHS[(base + lane) % 6]);
                     let expected_div: [$ty; LANES] =
                         core::array::from_fn(|lane| lhs[lane] / rhs[lane]);
                     let expected_rem: [$ty; LANES] =
