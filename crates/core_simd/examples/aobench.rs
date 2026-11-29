@@ -205,7 +205,13 @@ fn ambient_occlusion_simd(point: Vec3, normal: Vec3) -> f32 {
             let c = ox * ox + oy * oy + oz * oz
                 - f32x4::splat(sphere.radius * sphere.radius);
             let discriminant = half_b * half_b - c;
-            let root = discriminant.sqrt();
+            // Match the scalar branch: do not feed a negative discriminant to
+            // sqrt in inactive lanes. Besides avoiding NaNs in those lanes,
+            // this keeps the vector path independent of target NaN handling.
+            let nonnegative_discriminant = discriminant
+                .simd_lt(f32x4::splat(0.0))
+                .select(f32x4::splat(0.0), discriminant);
+            let root = nonnegative_discriminant.sqrt();
             let near_distance = -half_b - root;
             let far_distance = -half_b + root;
             // If a ray begins inside a sphere, the near root is behind it;
@@ -218,9 +224,12 @@ fn ambient_occlusion_simd(point: Vec3, normal: Vec3) -> f32 {
         }
 
         // The plane contributes one hit for each downward-going ray.
-        let plane_distance = f32x4::splat(-origin.y) / dy;
-        let plane_hit = dy.simd_lt(f32x4::splat(-EPSILON))
-            & plane_distance.simd_gt(f32x4::splat(EPSILON));
+        let downward = dy.simd_lt(f32x4::splat(-EPSILON));
+        // The scalar path divides only for downward rays. Substitute 1.0 in
+        // all other lanes so horizontal/upward lanes never divide by zero.
+        let safe_dy = downward.select(dy, f32x4::splat(1.0));
+        let plane_distance = f32x4::splat(-origin.y) / safe_dy;
+        let plane_hit = downward & plane_distance.simd_gt(f32x4::splat(EPSILON));
         hit_count += plane_hit.select(f32x4::splat(1.0), f32x4::splat(0.0));
 
         blocked += hit_count
