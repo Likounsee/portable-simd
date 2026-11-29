@@ -181,3 +181,4 @@ unsigned_non_power_of_two_tests!(u16_cases, u16);
 unsigned_non_power_of_two_tests!(u32_cases, u32);
 unsigned_non_power_of_two_tests!(u64_cases, u64);
 unsigned_non_power_of_two_tests!(usize_cases, usize);
+NaN
