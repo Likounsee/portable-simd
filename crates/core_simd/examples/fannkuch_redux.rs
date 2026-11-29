@@ -8,27 +8,17 @@ use core_simd::simd::prelude::*;
 const LANES: usize = 4;
 const MAX_N: usize = 14;
 
-/// Advance a permutation in lexicographic order.
-fn next_permutation(permutation: &mut [u8]) -> bool {
-    if permutation.len() < 2 {
-        return false;
+/// Advance the permutation using the counter/rotation order from Fannkuch Redux.
+fn advance_permutation(permutation: &mut [u8], counters: &mut [usize]) {
+    for index in 1..permutation.len() {
+        permutation[..=index].rotate_left(1);
+        if counters[index] >= index {
+            counters[index] = 0;
+        } else {
+            counters[index] += 1;
+            break;
+        }
     }
-
-    let Some(pivot) = (0..permutation.len() - 1)
-        .rev()
-        .find(|&index| permutation[index] < permutation[index + 1])
-    else {
-        return false;
-    };
-
-    let successor = (pivot + 1..permutation.len())
-        .rev()
-        .find(|&index| permutation[pivot] < permutation[index])
-        .expect("a pivot always has a successor");
-
-    permutation.swap(pivot, successor);
-    permutation[pivot + 1..].reverse();
-    true
 }
 
 /// Count prefix reversals for four independent permutations at once.
@@ -72,18 +62,19 @@ pub fn fannkuch_redux(n: usize) -> (i32, i32) {
     assert!((1..=MAX_N).contains(&n), "n must be in 1..={MAX_N}");
 
     let mut permutation: Vec<u8> = (0..n as u8).collect();
-    let mut has_next = true;
+    let mut counters = [0_usize; MAX_N];
+    let total_permutations = (1..=n as u64).product::<u64>();
     let mut ordinal = 0_u64;
     let mut checksum = 0_i32;
     let mut max_flips = 0_u32;
 
-    while has_next {
+    while ordinal < total_permutations {
         let mut batch = [[0_u8; LANES]; MAX_N];
         let mut batch_ordinals = [0_u64; LANES];
         let mut valid = [false; LANES];
 
         for lane in 0..LANES {
-            if !has_next {
+            if ordinal >= total_permutations {
                 break;
             }
 
@@ -93,7 +84,9 @@ pub fn fannkuch_redux(n: usize) -> (i32, i32) {
             batch_ordinals[lane] = ordinal;
             valid[lane] = true;
             ordinal += 1;
-            has_next = next_permutation(&mut permutation);
+            if ordinal < total_permutations {
+                advance_permutation(&mut permutation, &mut counters);
+            }
         }
 
         let mut vectors: [Simd<u8, LANES>; MAX_N] =
@@ -123,11 +116,12 @@ pub fn fannkuch_redux(n: usize) -> (i32, i32) {
 
 fn scalar_reference(n: usize) -> (i32, i32) {
     let mut permutation: Vec<u8> = (0..n as u8).collect();
+    let mut counters = [0_usize; MAX_N];
+    let total_permutations = (1..=n as u64).product::<u64>();
     let mut checksum = 0_i32;
     let mut max_flips = 0_i32;
-    let mut ordinal = 0_u64;
 
-    loop {
+    for ordinal in 0..total_permutations {
         let mut current = permutation.clone();
         let mut flips = 0_i32;
         while current[0] != 0 {
@@ -142,10 +136,9 @@ fn scalar_reference(n: usize) -> (i32, i32) {
             checksum -= flips;
         }
         max_flips = max_flips.max(flips);
-        ordinal += 1;
 
-        if !next_permutation(&mut permutation) {
-            break;
+        if ordinal + 1 < total_permutations {
+            advance_permutation(&mut permutation, &mut counters);
         }
     }
 
