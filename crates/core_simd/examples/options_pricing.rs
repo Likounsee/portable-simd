@@ -178,6 +178,10 @@ mod tests {
             let expected = price_scalar(input);
             assert_close(actual.call, expected.call);
             assert_close(actual.put, expected.put);
+            assert_close(
+                actual.call - actual.put,
+                input.spot - input.strike * (-input.rate * input.maturity).exp(),
+            );
         }
     }
 
