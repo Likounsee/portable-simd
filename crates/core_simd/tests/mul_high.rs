@@ -149,6 +149,39 @@ mod u64_randomized {
     }
 }
 
+// Pointer-width unsigned multiplication must exercise the selected 32-bit
+// widening or 64-bit limb implementation, not just fixed-width u64.
+mod usize_randomized {
+    use super::*;
+
+    test_helpers::test_lanes! {
+        fn randomized_usize_mul_high_matches_u128<const LANES: usize>() {
+            let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+            let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+            let lhs: [usize; LANES] = core::array::from_fn(|_| {
+                lhs_state = lhs_state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
+                lhs_state as usize
+            });
+            let rhs: [usize; LANES] = core::array::from_fn(|_| {
+                rhs_state = rhs_state
+                    .wrapping_mul(2_862_933_555_777_941_757)
+                    .wrapping_add(3_037_000_493);
+                rhs_state as usize
+            });
+
+            let actual = Simd::<usize, LANES>::from_array(lhs)
+                .mul_high(Simd::from_array(rhs))
+                .to_array();
+            let expected: [usize; LANES] = core::array::from_fn(|lane| {
+                (((lhs[lane] as u128) * (rhs[lane] as u128)) >> usize::BITS) as usize
+            });
+            assert_eq!(actual, expected);
+        }
+    }
+}
+
 // Signed i64 high-half multiplication uses the same vectorized 32-bit-limb
 // decomposition as u64, followed by two's-complement high-half correction.
 mod i64_randomized {
