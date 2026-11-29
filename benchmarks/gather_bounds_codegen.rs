@@ -1,6 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{cmp::SimdPartialOrd, Simd};
+use core_simd::simd::{Simd, cmp::SimdPartialOrd};
 
 /// Reproduces upstream issue #356's vector-wide bounds assertion followed by
 /// scalar slice indexing.
@@ -8,8 +8,7 @@ use core_simd::simd::{cmp::SimdPartialOrd, Simd};
 #[unsafe(no_mangle)]
 pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u32]) {
     assert!(
-        values.len() > u32::MAX as usize
-            || indices.simd_lt(Simd::splat(values.len() as u32)).all()
+        values.len() > u32::MAX as usize || indices.simd_lt(Simd::splat(values.len() as u32)).all()
     );
 
     for &index in indices.as_array() {
