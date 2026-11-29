@@ -10,6 +10,7 @@ cargo test -p core_simd --example mandelbrot
 cargo test -p core_simd --example stencil
 cargo test -p core_simd --example triangle_xform
 cargo test -p core_simd --example options_pricing
+cargo test -p core_simd --example slice_sum
 ```
 
 The `mandelbrot` example renders the escape-time fractal four pixels at a time
@@ -25,3 +26,5 @@ reference over several grid sizes.
 The `triangle_xform` example transforms three 3D vertices in parallel using a homogeneous 4x4 matrix, including perspective division and scalar-reference tests.
 
 The `options_pricing` example evaluates European call and put prices with a four-lane Black-Scholes implementation. It handles arbitrary batch lengths, uses safe neutral padding for the final partial vector, and checks its results against a scalar reference and a known at-the-money price.
+
+The `slice_sum` example sums arbitrary-length `u64` slices with eight-lane SIMD vectors and a scalar tail. It checks every short tail length, multiple full vectors, and wrapping overflow against a scalar reference. The companion timing benchmark lives in `benchmarks/slice_sum.rs`.
