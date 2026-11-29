@@ -828,3 +828,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Each SIMD result is compared against the corresponding scalar `unchecked_shl` / `unchecked_shr` operation, including arithmetic right shifts for negative signed values and logical right shifts for unsigned values.
 - Added explicit 64-bit `isize` and `usize` tests with shift counts above 2^32, confirming that the implementation first converts each count to `u32` exactly as documented.
 - These tests complement the existing unchecked division/remainder randomized coverage and cross-target codegen probes. CI validation remains queued.
+
+- A follow-up source review removed an accidental duplicate insertion in the signed shift test macro and placed one randomized pass in each signed and unsigned macro; the final source has exactly one 32-batch randomized pass per family.
