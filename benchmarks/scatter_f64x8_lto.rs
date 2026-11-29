@@ -6,7 +6,7 @@ use core_simd::simd::{Mask, Simd};
 fn scatter_f64x8(
     target_slice: &mut [f64],
     values: Simd<f64, 8>,
-    mask: Mask<i64, 8>,
+    mask: Mask<isize, 8>,
     indices: Simd<usize, 8>,
 ) {
     values.scatter_select(target_slice, mask, indices);

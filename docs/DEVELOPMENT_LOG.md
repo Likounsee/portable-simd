@@ -847,3 +847,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - These types alias each other on 64-bit targets, which hid the mistake; they are distinct on i686, so both macOS CI jobs and the Windows i686 AVX2 compile failed.
 - Changed the helper and test mask construction to use the API's exact `Mask<isize, 8>` type. The f64 data lanes and issue #290 reproducer are unchanged.
 - The corrected source is committed directly to `main`; CI must compile the new head before this regression can be considered validated.
+
+- Applied the same pointer-width mask correction to the standalone fat-LTO benchmark, so the reproducer itself remains portable if the benchmark target matrix is expanded to 32-bit architectures.
