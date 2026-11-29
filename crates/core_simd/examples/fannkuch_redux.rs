@@ -165,7 +165,8 @@ mod tests {
 
     #[test]
     fn matches_scalar_reference_across_small_permutation_spaces() {
-        for n in 1..=8 {
+        // n=9 adds a larger permutation space while remaining practical for CI.
+        for n in 1..=9 {
             assert_eq!(
                 fannkuch_redux(n),
                 scalar_reference(n),
