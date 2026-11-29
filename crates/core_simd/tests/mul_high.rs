@@ -683,6 +683,13 @@ macro_rules! unsigned_large_lane_mul_high_test {
 mod issue_440_large_lane_shapes {
     use super::*;
 
+    signed_large_lane_mul_high_test!(i8x47_release_regression, i8, i16, 47);
+    signed_large_lane_mul_high_test!(i8x56_release_regression, i8, i16, 56);
+    signed_large_lane_mul_high_test!(i8x64_release_regression, i8, i16, 64);
+    unsigned_large_lane_mul_high_test!(u8x47_release_regression, u8, u16, 47);
+    unsigned_large_lane_mul_high_test!(u8x56_release_regression, u8, u16, 56);
+    unsigned_large_lane_mul_high_test!(u8x64_release_regression, u8, u16, 64);
+
     signed_large_lane_mul_high_test!(i16x47_release_regression, i16, i32, 47);
     signed_large_lane_mul_high_test!(i16x56_release_regression, i16, i32, 56);
     signed_large_lane_mul_high_test!(i16x64_release_regression, i16, i32, 64);
@@ -690,11 +697,17 @@ mod issue_440_large_lane_shapes {
     unsigned_large_lane_mul_high_test!(u16x56_release_regression, u16, u32, 56);
     unsigned_large_lane_mul_high_test!(u16x64_release_regression, u16, u32, 64);
 
+    signed_large_lane_mul_high_test!(i32x47_release_regression, i32, i64, 47);
+    signed_large_lane_mul_high_test!(i32x56_release_regression, i32, i64, 56);
     signed_large_lane_mul_high_test!(i32x32_release_regression, i32, i64, 32);
     signed_large_lane_mul_high_test!(i32x64_release_regression, i32, i64, 64);
+    unsigned_large_lane_mul_high_test!(u32x47_release_regression, u32, u64, 47);
+    unsigned_large_lane_mul_high_test!(u32x56_release_regression, u32, u64, 56);
     unsigned_large_lane_mul_high_test!(u32x32_release_regression, u32, u64, 32);
     unsigned_large_lane_mul_high_test!(u32x64_release_regression, u32, u64, 64);
 
+    signed_large_lane_mul_high_test!(i64x47_chunk_tail_regression, i64, i128, 47);
+    signed_large_lane_mul_high_test!(i64x56_chunk_boundary_regression, i64, i128, 56);
     signed_large_lane_mul_high_test!(i64x16_release_regression, i64, i128, 16);
     signed_large_lane_mul_high_test!(i64x32_release_regression, i64, i128, 32);
     signed_large_lane_mul_high_test!(i64x64_release_regression, i64, i128, 64);
@@ -706,9 +719,13 @@ mod issue_440_large_lane_shapes {
 
     // Pointer-sized integers select different implementation strategies on
     // 32-bit and 64-bit targets. Keep the large-vector path covered on both.
+    signed_large_lane_mul_high_test!(isizex47_release_regression, isize, i128, 47);
+    signed_large_lane_mul_high_test!(isizex56_release_regression, isize, i128, 56);
     signed_large_lane_mul_high_test!(isizex16_release_regression, isize, i128, 16);
     signed_large_lane_mul_high_test!(isizex32_release_regression, isize, i128, 32);
     signed_large_lane_mul_high_test!(isizex64_release_regression, isize, i128, 64);
+    unsigned_large_lane_mul_high_test!(usizex47_release_regression, usize, u128, 47);
+    unsigned_large_lane_mul_high_test!(usizex56_release_regression, usize, u128, 56);
     unsigned_large_lane_mul_high_test!(usizex16_release_regression, usize, u128, 16);
     unsigned_large_lane_mul_high_test!(usizex32_release_regression, usize, u128, 32);
     unsigned_large_lane_mul_high_test!(usizex64_release_regression, usize, u128, 64);

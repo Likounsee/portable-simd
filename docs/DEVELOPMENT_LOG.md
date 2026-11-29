@@ -802,3 +802,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The existing CI job already compiles the same benchmark source for x86-64 SSE2, x86-64 AVX2, AArch64, and i686 and archives the resulting LLVM IR and assembly. These added entry points therefore make the widened-product chunk boundaries visible in all four existing compiler/target builds without adding a separate CI job.
 - The 47/56 shapes exercise partial and exact eight-lane tails across every widened integer family, complementing the existing i16/u16 and i64/u64 odd-lane probes.
 - This is expanded compile/codegen coverage, not a claim that the current queued CI run has passed.
+
+
+## 2026-11-29 — Complete #440 large-lane Release regression shape matrix
+
+- Expanded `crates/core_simd/tests/mul_high.rs` with dedicated boundary/randomized regression cases for the missing i8/u8 47/56/64-lane shapes, i32/u32 47/56-lane shapes, signed i64 47/56-lane shapes, and pointer-width isize/usize 47/56-lane shapes.
+- The cases use the same deterministic boundary cross-product and random operand checks as the existing #440 Release regressions, and compare against full-width scalar products.
+- Together with the codegen probes committed immediately before this batch, every widened integer family and the 64-bit limb family now has explicit odd-lane regression and codegen coverage for the eight-lane chunk loop.
+- The test matrix is committed, but CI has not yet started on the current head; no passing result is claimed.
