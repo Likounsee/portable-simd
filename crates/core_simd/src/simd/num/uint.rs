@@ -584,18 +584,59 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_div(self, second: Self) -> Self {
-                Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                // Use vector division wherever the backend supports this lane shape.
+                // AArch64 retains a scalar fallback for non-power-of-two vectors,
+                // matching the workaround used by the signed implementation.
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if N.is_power_of_two() {
+                        // SAFETY: The caller guarantees every divisor is nonzero.
+                        unsafe { core::intrinsics::simd::simd_div(self, second) }
+                    } else {
+                        Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                            // SAFETY: The caller guarantees every divisor is nonzero.
+                            unsafe {
+                                core::intrinsics::unchecked_div(
+                                    self.as_array()[lane],
+                                    second.as_array()[lane],
+                                )
+                            }
+                        }))
+                    }
+                }
+                #[cfg(not(target_arch = "aarch64"))]
+                {
                     // SAFETY: The caller guarantees every divisor is nonzero.
-                    unsafe { core::intrinsics::unchecked_div(self.as_array()[lane], second.as_array()[lane]) }
-                }))
+                    unsafe { core::intrinsics::simd::simd_div(self, second) }
+                }
             }
 
             #[inline]
             unsafe fn unchecked_rem(self, second: Self) -> Self {
-                Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                // Keep the AArch64 non-power-of-two fallback local to the backend
+                // shape for which LLVM has historically failed to lower simd_rem.
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if N.is_power_of_two() {
+                        // SAFETY: The caller guarantees every divisor is nonzero.
+                        unsafe { core::intrinsics::simd::simd_rem(self, second) }
+                    } else {
+                        Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                            // SAFETY: The caller guarantees every divisor is nonzero.
+                            unsafe {
+                                core::intrinsics::unchecked_rem(
+                                    self.as_array()[lane],
+                                    second.as_array()[lane],
+                                )
+                            }
+                        }))
+                    }
+                }
+                #[cfg(not(target_arch = "aarch64"))]
+                {
                     // SAFETY: The caller guarantees every divisor is nonzero.
-                    unsafe { core::intrinsics::unchecked_rem(self.as_array()[lane], second.as_array()[lane]) }
-                }))
+                    unsafe { core::intrinsics::simd::simd_rem(self, second) }
+                }
             }
 
             #[inline]
