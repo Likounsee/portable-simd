@@ -721,3 +721,71 @@ mod aarch64_operator_divrem {
     unsigned_operator_tests!(unsigned_u64, u64);
     unsigned_operator_tests!(unsigned_usize, usize);
 }
+
+
+// Exercise the raw remainder operator with a signed-MIN divisor on AArch64.
+// The safe rem_or tests above cover this case, but the operator has its own
+// lowering guard and must be checked independently for non-power-of-two shapes.
+#[cfg(target_arch = "aarch64")]
+macro_rules! signed_minimum_remainder_operator_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            fn assert_minimum_divisor<const LANES: usize>() {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => <$ty>::MIN,
+                    1 => <$ty>::MIN,
+                    2 => -21,
+                    3 => 21,
+                    _ => <$ty>::MAX,
+                });
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| match lane % 5 {
+                    0 => <$ty>::MIN,
+                    1 => 3,
+                    2 => <$ty>::MIN,
+                    3 => -5,
+                    _ => 2,
+                });
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    lhs[lane].checked_rem(rhs[lane]).unwrap_or(0)
+                });
+
+                let actual = Simd::<$ty, LANES>::from_array(lhs)
+                    % Simd::<$ty, LANES>::from_array(rhs);
+                assert_eq!(actual.to_array(), expected);
+            }
+
+            #[test]
+            fn three_lanes() {
+                assert_minimum_divisor::<3>();
+            }
+
+            #[test]
+            fn five_lanes() {
+                assert_minimum_divisor::<5>();
+            }
+
+            #[test]
+            fn six_lanes() {
+                assert_minimum_divisor::<6>();
+            }
+
+            #[test]
+            fn seven_lanes() {
+                assert_minimum_divisor::<7>();
+            }
+        }
+    };
+}
+
+#[cfg(target_arch = "aarch64")]
+mod aarch64_signed_minimum_remainder_operator {
+    use super::*;
+
+    signed_minimum_remainder_operator_tests!(i8, i8);
+    signed_minimum_remainder_operator_tests!(i16, i16);
+    signed_minimum_remainder_operator_tests!(i32, i32);
+    signed_minimum_remainder_operator_tests!(i64, i64);
+    signed_minimum_remainder_operator_tests!(isize, isize);
+}
