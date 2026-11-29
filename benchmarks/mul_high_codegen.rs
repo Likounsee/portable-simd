@@ -1,6 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{Simd, num::SimdInt};
+use core_simd::simd::{Simd, num::{SimdInt, SimdUint}};
 
 // Keep each shape in a separate exported function so optimized assembly and
 // LLVM IR expose the exact lowering selected for that vector width.
@@ -22,3 +22,11 @@ mul_high_probe!(mul_high_i32x8, i32, 8);
 mul_high_probe!(mul_high_i32x16, i32, 16);
 mul_high_probe!(mul_high_i64x4, i64, 4);
 mul_high_probe!(mul_high_i64x8, i64, 8);
+mul_high_probe!(mul_high_u16x8, u16, 8);
+mul_high_probe!(mul_high_u16x16, u16, 16);
+mul_high_probe!(mul_high_u16x32, u16, 32);
+mul_high_probe!(mul_high_u32x4, u32, 4);
+mul_high_probe!(mul_high_u32x8, u32, 8);
+mul_high_probe!(mul_high_u32x16, u32, 16);
+mul_high_probe!(mul_high_u64x4, u64, 4);
+mul_high_probe!(mul_high_u64x8, u64, 8);
