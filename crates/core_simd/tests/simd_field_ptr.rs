@@ -84,7 +84,6 @@ fn packed_field_projection_computes_addresses_without_dereferencing() {
     assert_eq!(field_addresses, expected);
 }
 
-
 #[test]
 fn const_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
     let base_addresses = [0x1000_usize; 4];
