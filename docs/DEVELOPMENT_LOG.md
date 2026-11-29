@@ -1,3 +1,11 @@
+### 2026-11-29 — unsigned mul_high chunking, pointer regressions, and example CI gate
+
+- Audited the high-half multiplication implementation against the signed path and found that unsigned widened and 64-bit-limb operations still submitted oversized logical SIMD vectors to LLVM in one operation. Added eight-lane chunking to both unsigned strategies, reading large inputs through `as_array()` and preserving SIMD arithmetic within each bounded chunk.
+- Extended unsigned u64 high-half multiplication regressions with 47- and 56-lane cases to exercise partial and exact chunk boundaries. Added matching signed/unsigned 64-bit codegen probes so the existing x86-64, AArch64, and i686 artifact matrix can inspect those odd lane counts.
+- Expanded SIMD pointer tests with tuple-struct field projection and const/mut `u32` pointer offset scaling against scalar raw-pointer semantics. Retained packed-field address-only coverage and extreme wrapping-offset checks.
+- Updated the portable SIMD examples guide to enumerate all 11 examples and their individual regression commands. CI now runs `cargo test -p core_simd --examples` as a single gate, so every example's embedded regression suite is explicitly included.
+- The latest GitHub Actions run is still queued; these changes remain unvalidated until the target matrix and example gate complete successfully.
+
 ### 2026-11-22 — AVX-512 swizzle compile coverage
 
 - Added the missing unsafe blocks around the AVX-512 byte-permute intrinsics; the surrounding unsafe match does not extend into closure bodies.
