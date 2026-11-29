@@ -290,3 +290,25 @@ fn xor_index_swizzles() {
         [3, 2, 1, 0, 7, 6, 5, 4]
     );
 }
+
+
+// Regression test for rust-lang/portable-simd#292: an unrelated const-generic
+// lane-count bound on the enclosing type must not make the fixed input width
+// of simd_swizzle! infer as the outer LANES parameter.
+struct SwizzleWithUnrelatedLaneBound<const LANES: usize>;
+
+impl<const LANES: usize> SwizzleWithUnrelatedLaneBound<LANES>
+where
+    std::simd::LaneCount<LANES>: std::simd::SupportedLaneCount,
+{
+    fn reorder(input: Simd<usize, 4>) -> Simd<usize, 4> {
+        core_simd::simd::simd_swizzle!(input, [1, 3, 0, 2])
+    }
+}
+
+#[test]
+fn simd_swizzle_inference_ignores_unrelated_outer_lane_bound() {
+    let input = Simd::from_array([10_usize, 11, 12, 13]);
+    let output = SwizzleWithUnrelatedLaneBound::<4>::reorder(input);
+    assert_eq!(output.to_array(), [11, 13, 10, 12]);
+}
