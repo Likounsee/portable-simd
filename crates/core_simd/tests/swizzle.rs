@@ -298,6 +298,9 @@ fn xor_index_swizzles() {
 // publicly nameable from an integration test. Use a local const-generic marker
 // with the same shape so this regression still checks that an unrelated bound
 // on the enclosing impl does not leak into simd_swizzle!'s fixed input width.
+// The marker exists only to reproduce an unrelated const-generic bound; it
+// intentionally has no runtime use in this integration test.
+#[allow(dead_code)]
 trait SupportedTestLaneCount {}
 impl SupportedTestLaneCount for [(); 4] {}
 
