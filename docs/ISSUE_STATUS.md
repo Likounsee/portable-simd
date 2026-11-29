@@ -1,7 +1,7 @@
 # Portable SIMD issue status
 
 > Audit date: 2026-11-29  
-> Code audited: `Likounsee/portable-simd` on `main` (source and regression coverage reviewed through 2026-11-29; ARMv7 classification oracle corrected after release CI exposed scalar flush-to-zero behavior). GitHub Actions run `46293706730` for `7a386db` was superseded and cancelled by subsequent direct commits to `main`. The latest commit has no reported status checks yet; no CI result is inferred. No pull requests are open.  
+> Code audited: `Likounsee/portable-simd` on `main` (source and regression coverage reviewed through 2026-11-29; ARMv7 classification oracle corrected after release CI exposed scalar flush-to-zero behavior). GitHub Actions run `46293706730` for `7a386db` was superseded and cancelled by subsequent direct commits to `main`. GitHub Actions run [46298276465](https://github.com/Likounsee/portable-simd/actions/runs/46298276465) for commit `eb58d56` is queued; no CI result is inferred. No pull requests are open.  
 > Issue source: open issues in `rust-lang/portable-simd` (91 issues returned by the GitHub issues API, excluding pull requests).  
 >
 > This is a **fork implementation audit**, not a claim that upstream issues have been closed. An upstream issue can remain open while the corresponding implementation already exists here. “Done” means the relevant API/implementation is present in this fork; it does not imply upstream acceptance or a passing CI run for every target.
