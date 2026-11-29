@@ -8,7 +8,7 @@ use core_simd::simd::{Simd, cmp::SimdPartialOrd};
 #[unsafe(no_mangle)]
 pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u32]) {
     assert!(
-        values.len() >= u32::MAX as usize
+        values.len() > u32::MAX as usize
             || indices.simd_lt(Simd::splat(values.len() as u32)).all()
     );
 
