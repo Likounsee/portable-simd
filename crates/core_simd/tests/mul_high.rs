@@ -700,6 +700,8 @@ mod issue_440_large_lane_shapes {
     signed_large_lane_mul_high_test!(i64x64_release_regression, i64, i128, 64);
     unsigned_large_lane_mul_high_test!(u64x16_release_regression, u64, u128, 16);
     unsigned_large_lane_mul_high_test!(u64x32_release_regression, u64, u128, 32);
+    unsigned_large_lane_mul_high_test!(u64x47_chunk_tail_regression, u64, u128, 47);
+    unsigned_large_lane_mul_high_test!(u64x56_chunk_boundary_regression, u64, u128, 56);
     unsigned_large_lane_mul_high_test!(u64x64_release_regression, u64, u128, 64);
 
     // Pointer-sized integers select different implementation strategies on
