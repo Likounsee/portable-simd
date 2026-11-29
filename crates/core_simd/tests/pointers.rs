@@ -1,10 +1,10 @@
 #![feature(portable_simd)]
 
+use core_simd::simd::prelude::simd_field_ptr;
 use core_simd::simd::{
     Simd,
     ptr::{self, SimdConstPtr, SimdMutPtr},
 };
-use core_simd::simd::prelude::simd_field_ptr;
 
 macro_rules! common_tests {
     { $constness:ident } => {
@@ -138,12 +138,12 @@ macro_rules! common_tests {
                     value: u32,
                 }
 
-                let records = core::array::from_fn::<_, LANES, _>(|lane| PackedRecord {
+                let mut records = core::array::from_fn::<_, LANES, _>(|lane| PackedRecord {
                     tag: lane as u8,
                     value: lane as u32 + 10,
                 });
                 let pointers = Simd::<*$constness PackedRecord, LANES>::from_array(
-                    core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
+                    core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
                 );
                 let fields: Simd<*$constness u32, LANES> =
                     simd_field_ptr!(pointers, PackedRecord, value);
