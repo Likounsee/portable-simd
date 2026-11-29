@@ -1,9 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{
-    Simd,
-    prelude::simd_field_ptr,
-};
+use core_simd::simd::{Simd, prelude::simd_field_ptr};
 
 #[repr(C)]
 struct Record {
