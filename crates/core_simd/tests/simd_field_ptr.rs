@@ -84,6 +84,67 @@ fn packed_field_projection_computes_addresses_without_dereferencing() {
     assert_eq!(field_addresses, expected);
 }
 
+#[repr(C)]
+struct TupleRecord(u32, u64);
+
+#[test]
+fn projects_tuple_struct_fields_with_their_layout_offset() {
+    let records = [
+        TupleRecord(1, 11),
+        TupleRecord(2, 22),
+        TupleRecord(3, 33),
+        TupleRecord(4, 44),
+    ];
+    let pointers = Simd::<*const TupleRecord, 4>::from_array(
+        core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
+    );
+    let fields: Simd<*const u64, 4> = simd_field_ptr!(pointers, TupleRecord, 1);
+    let actual = fields.to_array().map(|pointer| pointer as usize);
+    let expected = pointers
+        .to_array()
+        .map(|pointer| pointer as usize + core::mem::offset_of!(TupleRecord, 1));
+
+    assert_eq!(actual, expected);
+    // SAFETY: every projected pointer refers to the initialized, aligned
+    // second field of a live TupleRecord.
+    assert_eq!(unsafe { fields.to_array().map(|pointer| *pointer) }, [11, 22, 33, 44]);
+}
+
+#[test]
+fn pointer_wrapping_offsets_scale_by_the_pointee_size() {
+    let values = [10_u32, 20, 30, 40, 50, 60];
+    let const_pointers = Simd::<*const u32, 4>::from_array(
+        core::array::from_fn(|lane| core::ptr::addr_of!(values[lane + 1])),
+    );
+    let mut mutable_values = [10_u32, 20, 30, 40, 50, 60];
+    let mutable_pointers = Simd::<*mut u32, 4>::from_array(
+        core::array::from_fn(|lane| core::ptr::addr_of_mut!(mutable_values[lane + 1])),
+    );
+    let offsets = Simd::from_array([0_usize, 1, 2, 3]);
+
+    let const_add = const_pointers.wrapping_add(offsets).addr().to_array();
+    let const_sub = const_pointers.wrapping_sub(offsets).addr().to_array();
+    let mutable_add = mutable_pointers.wrapping_add(offsets).addr().to_array();
+    let mutable_sub = mutable_pointers.wrapping_sub(offsets).addr().to_array();
+
+    assert_eq!(
+        const_add,
+        core::array::from_fn(|lane| const_pointers.to_array()[lane].wrapping_add(lane).addr()),
+    );
+    assert_eq!(
+        const_sub,
+        core::array::from_fn(|lane| const_pointers.to_array()[lane].wrapping_sub(lane).addr()),
+    );
+    assert_eq!(
+        mutable_add,
+        core::array::from_fn(|lane| mutable_pointers.to_array()[lane].wrapping_add(lane).addr()),
+    );
+    assert_eq!(
+        mutable_sub,
+        core::array::from_fn(|lane| mutable_pointers.to_array()[lane].wrapping_sub(lane).addr()),
+    );
+}
+
 #[test]
 fn const_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
     let base_addresses = [0x1000_usize; 4];
