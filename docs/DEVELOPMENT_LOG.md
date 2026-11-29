@@ -865,3 +865,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Removed the crate-level feature attribute from the reusable benchmark source. Its integration-test parent already enables `portable_simd`; the standalone cross-target benchmark build now prepends the feature attribute when generating its own `lib.rs`.
 - This preserves both uses of the same kernel source without suppressing the compiler diagnostic or duplicating the probe implementation.
 - The scatter mask type correction compiled past its former failure on the AArch64 macOS job; the job then stopped at this independent #356 issue. The corrected head still needs a fresh CI run.
+
+
+## 2026-11-29 — Keep options-pricing scalar oracle test-only
+
+- The expanded all-example CI gate found that `normal_cdf_scalar` and `price_scalar` were compiled into the ordinary example binary but only referenced by its `cfg(test)` regression module. With warnings denied, this produced dead-code errors.
+- Marked both scalar reference helpers `#[cfg(test)]`: they remain available to the Black-Scholes SIMD-vs-scalar tests, but are no longer compiled into the standalone demonstration binary where they are unused.
+- This is a build hygiene correction discovered by the new example regression gate; it does not change the SIMD pricing implementation or output.

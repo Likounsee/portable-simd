@@ -111,6 +111,7 @@ pub fn price_batch(inputs: &[OptionInput]) -> Vec<OptionPrice> {
     prices
 }
 
+#[cfg(test)]
 fn normal_cdf_scalar(x: f32) -> f32 {
     let magnitude = x.abs();
     let t = 1.0 / (1.0 + CDF_P * magnitude);
@@ -126,6 +127,7 @@ fn normal_cdf_scalar(x: f32) -> f32 {
     }
 }
 
+#[cfg(test)]
 fn price_scalar(input: OptionInput) -> OptionPrice {
     let sigma_root_time = input.volatility * input.maturity.sqrt();
     let d1 = ((input.spot / input.strike).ln()
