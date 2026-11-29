@@ -17,7 +17,7 @@ This might seem a tiny bit weird at first, but there's a good reason for it. Bac
 
 SIMD has a few special vocabulary terms you should know:
 
-* **Vector:** A SIMD value is called a vector. This shouldn't be confused with the `Vec<T>` type. A SIMD vector has a fixed size, known at compile time. All of the elements within the vector are of the same type. This makes vectors *similar to* arrays. One difference is that a vector is generally aligned to its *entire* size (eg: 16 bytes, 32 bytes, etc), not just the size of an individual element. Sometimes vector data is called "packed" data.
+* **Vector:** A SIMD value is called a vector. This shouldn't be confused with the `Vec<T>` type. A SIMD vector has a fixed size, known at compile time. All of the elements within the vector are of the same type. This makes vectors *similar to* arrays. The alignment of a vector is a target/compiler detail; do not assume it equals the vector's full size. Sometimes vector data is called "packed" data.
 
 * **Vectorize**: An operation that uses SIMD instructions to operate over a vector is often referred to as "vectorized".
 
@@ -36,6 +36,22 @@ SIMD has a few special vocabulary terms you should know:
 * **Reducing/Reduce:** When an operation is "reducing" (functions named `reduce_*`), the lanes within a single vector are merged using some operation such as addition, returning the merged value as a scalar. For instance, a reducing add would return the sum of all the lanes' values.
 
 * **Target Feature:** Rust calls a CPU architecture extension a `target_feature`. Proper SIMD requires various CPU extensions to be enabled (details below). Don't confuse this with `feature`, which is a Cargo crate concept.
+
+### Elements, lanes, and fields
+
+For portable SIMD, **element** is the scalar type stored in each position, and **lane** is the position within the vector. In `Simd<f32, 4>`, for example, `f32` is the element type and there are four lanes. The word **field** is best avoided as a synonym for lane: in other contexts it can mean a struct field, a bit-field, or a component of a more complex value. Prefer *lane* when talking about one position in a SIMD vector and *element* when talking about the scalar value stored there.
+
+A vector register is the hardware storage used by an implementation. The logical lane count of a Rust `Simd<T, N>` does not promise a particular physical register width or one-to-one mapping to a hardware register.
+
+### Operations, instructions, and intrinsics
+
+These terms describe different layers:
+
+* An **operation** is the behavior the program asks for, such as adding two vectors, comparing lanes, or selecting values with a mask.
+* An **instruction** is a machine-code operation understood by a processor, such as x86 `addps`, AVX2 `vpmulld`, or Arm `fmla`.
+* An **intrinsic** is a compiler-provided function or API that exposes a target-specific operation to source code. An intrinsic may lower to one instruction, several instructions, or a sequence selected by the compiler.
+
+A portable SIMD operation is a semantic contract, not a promise about a particular instruction. The compiler may use one instruction, combine several operations, split a wide vector into chunks, or use scalar instructions when the target has no suitable SIMD support. Conversely, a vendor intrinsic may expose a narrower or faster operation whose edge-case semantics differ from the portable operation.
 
 ## Target Features
 
@@ -116,6 +132,20 @@ fn sum(/* inputs */) {
 
 For real applications, perform feature detection once (rather than in every inner-loop iteration), keep the fallback correct, and benchmark the dispatch overhead as well as the SIMD kernel. Architecture-specific detection APIs differ, so consult the relevant `std::arch` documentation.
 
+### Compile-time feature selection
+
+`#[cfg(target_feature = "avx2")]` selects code based on features enabled for the current compilation. It does **not** check the CPU at runtime. It is useful when the build intentionally targets one known feature set, or when compiling separate variants.
+
+`#[target_feature(enable = "avx2")]` marks a function as requiring AVX2 instructions. Calling such a function is unsafe because the caller must guarantee that the executing CPU supports the feature. On x86/x86_64, `is_x86_feature_detected!("avx2")` performs a runtime check; use that check before calling an AVX2-specialized function in a binary that must run on older CPUs.
+
+For portable binaries, keep a baseline implementation and dispatch to specialized functions only after runtime detection. For a controlled deployment where every machine has the same CPU features, a single build with `-C target-cpu` or `-C target-feature` may be simpler and faster. The trade-off is that the resulting binary requires that CPU feature set: running it on an unsupported processor is undefined behavior.
+
+### When to use `std::arch`
+
+Prefer portable SIMD when the same algorithm should compile across architectures and its cross-target semantics matter more than a specific instruction sequence. Use `std::arch` when you need an instruction that has no portable equivalent, need control over a target-specific instruction sequence, or have measured a meaningful performance difference that justifies an architecture-specific implementation.
+
+A common design is to keep the algorithm and data handling portable, isolate a small architecture-specific kernel behind `#[target_feature]`, and provide a correct portable fallback. Convert between portable SIMD vectors and the architecture-specific vector types at that boundary. Keep feature detection outside hot loops and test both the specialized path and the fallback.
+
 ## CPU SIMD, GPU SIMT, and scalable vectors
 
 CPU SIMD normally describes operations over several lanes held in a vector register. GPUs commonly expose a related but different model called **SIMT** (*Single Instruction, Multiple Threads*): groups of threads execute the same instruction stream, while each thread has its own logical state. SIMT and SIMD both exploit data parallelism, but they have different execution, memory, divergence, and programming models. A CPU SIMD vector is not simply a GPU warp.
@@ -136,4 +166,16 @@ When working with slices, data correctly aligned for SIMD can be acquired using 
 [`align_of`]: https://doc.rust-lang.org/core/mem/fn.align_of.html
 [`as_simd`]: https://doc.rust-lang.org/nightly/std/primitive.slice.html#method.as_simd
 [`as_simd_mut`]: https://doc.rust-lang.org/nightly/std/primitive.slice.html#method.as_simd_mut
+
+## Tensors and SIMD vectors
+
+A **tensor** is a logical multi-dimensional collection of values, such as a matrix or a batch of images. A SIMD vector is a fixed-width group of lanes used to express one operation over several values. A matrix can be stored in arrays or tensor-like structures and processed using SIMD vectors, but the concepts are not interchangeable: a tensor describes the data's logical shape, while a SIMD vector describes a unit of execution and storage chosen for the target.
+
+For example, a matrix multiplication kernel may load several adjacent values from a row into a SIMD vector, multiply them by values from another row or column, and reduce the partial products. The matrix remains a two-dimensional object; SIMD is one way to implement parts of the computation efficiently.
+
+## Where to start
+
+* If you already use vendor intrinsics, focus on the vocabulary and the sections on portable operations versus instructions, target features, and `std::arch`. They explain where the portable API intentionally differs from a vendor API.
+* If you know ordinary Rust but are new to SIMD, start with the README's `f32x4` example, then learn vectors, lanes, masks, and reductions before looking at architecture-specific features.
+* If SIMD is completely new, first identify a loop that applies the same independent operation to many values. Such loops are the most natural candidates; branches, dependencies between iterations, and memory access patterns can limit the benefit.
 
