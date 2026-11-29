@@ -18,7 +18,7 @@
 
 The fork already contains substantial work beyond the old upstream issue checklists: integer overflowing/saturating/wrapping operations, rotations, `to_mask`, `mul_high`, generic aliases, `gather_unchecked`, signed i32 gather, transpose, concat/split, dynamic byte swizzling, compress/expand, masked memory operations, pairwise reductions, float bit operations, and algebraic float operations. The 91-issue inventory currently classifies 30 as DONE in the fork (33.0%), 23 as PARTIAL, 11 as API proposals, 16 as external/compiler-blocked, 10 as requiring investigation, and 1 as other.
 
-The clearest already-addressed issue threads are **#537, #505, #481, #475, #479, #447, #329, #320, #306, #277, #240, #235, #211, #202, #106, #68 and #14**. #440 is deliberately back to PARTIAL: Release-only large-lane miscompilations were found and a fix is under review in PR #24. #459, #427 and #110 also have substantial open PR work, but their validation is not yet complete. Several other threads are only partly covered or are fundamentally compiler/codegen issues.
+The clearest already-addressed issue threads are **#537, #505, #481, #475, #479, #447, #329, #320, #306, #277, #240, #235, #211, #202, #106, #68 and #14**. #440 remains PARTIAL because Release-only large-lane miscompilations were found; the chunked fix and regression matrix are now committed directly on `main`, awaiting the full CI run. The struct projection portion of #459, the raw division/remainder regressions for #427, and all 11 examples tracked by #110 are also committed directly on `main`; their remaining validation/design boundaries are recorded in the individual entries. There are currently no open pull requests: work is applied directly to `main` as requested.
 
 ## Full open-issue inventory
 
@@ -140,6 +140,13 @@ Do not implement these as ad-hoc public API changes. Prepare separate proposals 
 - **#22 / #178 / #332 / #373** variable-length vectors, runtime dispatch, AVX-512 mask representation and max-lane/compiler constraints.
 - **#109 / #6 / #14 / #76** which special math functions belong in core versus std and what accuracy contract they promise.
 - **#15 / #196 / #364** trait hierarchy, operator ergonomics and stabilization boundaries.
+
+## Current validation snapshot (2026-11-29)
+
+- Working branch: `main` at `7a386dbf39e1d1350405540256052fac17b07943` at the time of this snapshot.
+- GitHub Actions run [#46293706730](https://github.com/Likounsee/portable-simd/actions/runs/46293706730) targets that exact commit. Its 30 jobs were all still `queued` at the latest check; no passing or failing result can yet be claimed.
+- Open pull requests: **0**. No new pull requests are to be created; follow-up work is committed directly to `main`.
+- Therefore the PARTIAL items gated on CI remain PARTIAL. A queued job is not validation evidence.
 
 ## Audit limitations
 
