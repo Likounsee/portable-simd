@@ -1,0 +1,58 @@
+#![feature(portable_simd)]
+
+//! Code-generation reproducer for upstream portable-simd issue #426.
+//!
+//! Compares scalar four-element kernels with equivalent f32x4 portable-SIMD
+//! kernels. Inspect optimized LLVM IR and assembly on the x86-64 SSE2 baseline;
+//! the scalar versions are deliberately simple so LLVM's auto-vectorizer can
+//! be evaluated against the explicit SIMD API.
+
+use core_simd::simd::{Simd, num::SimdFloat};
+
+macro_rules! scalar_probe {
+    ($name:ident, $op:expr) => {
+        #[inline(never)]
+        #[unsafe(no_mangle)]
+        pub fn $name(lhs: [f32; 4], rhs: [f32; 4]) -> [f32; 4] {
+            core::array::from_fn(|lane| $op(lhs[lane], rhs[lane]))
+        }
+    };
+}
+
+macro_rules! simd_probe {
+    ($name:ident, $op:ident) => {
+        #[inline(never)]
+        #[unsafe(no_mangle)]
+        pub fn $name(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
+            lhs.$op(rhs)
+        }
+    };
+}
+
+scalar_probe!(issue_426_scalar_add, |a: f32, b: f32| a + b);
+scalar_probe!(issue_426_scalar_sub, |a: f32, b: f32| a - b);
+scalar_probe!(issue_426_scalar_mul, |a: f32, b: f32| a * b);
+scalar_probe!(issue_426_scalar_div, |a: f32, b: f32| a / b);
+scalar_probe!(issue_426_scalar_mul_add, |a: f32, b: f32| a.mul_add(0.75, b));
+
+simd_probe!(issue_426_simd_add, add);
+simd_probe!(issue_426_simd_sub, sub);
+simd_probe!(issue_426_simd_mul, mul);
+simd_probe!(issue_426_simd_div, div);
+simd_probe!(issue_426_simd_mul_add, mul_add);
+
+fn main() {
+    let lhs = [1.25, -2.5, 0.0, 17.0];
+    let rhs = [3.0, 4.0, -0.0, 0.125];
+    let a = Simd::<f32, 4>::from_array(lhs);
+    let b = Simd::<f32, 4>::from_array(rhs);
+
+    assert_eq!(issue_426_scalar_add(lhs, rhs), issue_426_simd_add(a, b).to_array());
+    assert_eq!(issue_426_scalar_sub(lhs, rhs), issue_426_simd_sub(a, b).to_array());
+    assert_eq!(issue_426_scalar_mul(lhs, rhs), issue_426_simd_mul(a, b).to_array());
+    assert_eq!(issue_426_scalar_div(lhs, rhs), issue_426_simd_div(a, b).to_array());
+    assert_eq!(
+        issue_426_scalar_mul_add(lhs, rhs),
+        issue_426_simd_mul_add(a, Simd::splat(0.75)).to_array()
+    );
+}
