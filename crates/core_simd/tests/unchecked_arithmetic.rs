@@ -78,6 +78,44 @@ macro_rules! signed_unchecked_arithmetic_tests {
                     assert_eq!(mul.to_array(), expected_mul);
                     assert_eq!(div.to_array(), expected_div);
                     assert_eq!(rem.to_array(), expected_rem);
+
+                    // Exercise arbitrary bit patterns as well as the small
+                    // hand-picked values above. Keep every divisor valid for
+                    // the unchecked contract, including MIN / -1.
+                    let mut state = 0x9e37_79b9_7f4a_7c15_u128;
+                    for _ in 0..16 {
+                        let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            state as $ty
+                        });
+                        let random_rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            state = state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            let divisor = state as $ty;
+                            if divisor == 0 || (random_lhs[lane] == <$ty>::MIN && divisor == -1) {
+                                1
+                            } else {
+                                divisor
+                            }
+                        });
+                        let lhs = Simd::<$ty, LANES>::from_array(random_lhs);
+                        let rhs = Simd::<$ty, LANES>::from_array(random_rhs);
+                        // SAFETY: Divisors are nonzero and MIN / -1 is excluded above.
+                        let quotient = unsafe { lhs.unchecked_div(rhs) };
+                        // SAFETY: Divisors are nonzero and MIN % -1 is excluded above.
+                        let remainder = unsafe { lhs.unchecked_rem(rhs) };
+                        assert_eq!(
+                            quotient.to_array(),
+                            core::array::from_fn(|lane| random_lhs[lane] / random_rhs[lane]),
+                        );
+                        assert_eq!(
+                            remainder.to_array(),
+                            core::array::from_fn(|lane| random_lhs[lane] % random_rhs[lane]),
+                        );
+                    }
                 }
             }
         }
@@ -146,6 +184,40 @@ macro_rules! unsigned_unchecked_arithmetic_tests {
                     assert_eq!(mul.to_array(), expected_mul);
                     assert_eq!(div.to_array(), expected_div);
                     assert_eq!(rem.to_array(), expected_rem);
+
+                    // Exercise arbitrary unsigned bit patterns with nonzero
+                    // divisors so SIMD lowering is compared against scalar
+                    // checked division and remainder for every lane shape.
+                    let mut state = 0xd1b5_4a32_d192_ed03_u128;
+                    for _ in 0..16 {
+                        let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            state as $ty
+                        });
+                        let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            let divisor = state as $ty;
+                            if divisor == 0 { 1 } else { divisor }
+                        });
+                        let lhs = Simd::<$ty, LANES>::from_array(random_lhs);
+                        let rhs = Simd::<$ty, LANES>::from_array(random_rhs);
+                        // SAFETY: Every generated divisor is nonzero.
+                        let quotient = unsafe { lhs.unchecked_div(rhs) };
+                        // SAFETY: Every generated divisor is nonzero.
+                        let remainder = unsafe { lhs.unchecked_rem(rhs) };
+                        assert_eq!(
+                            quotient.to_array(),
+                            core::array::from_fn(|lane| random_lhs[lane] / random_rhs[lane]),
+                        );
+                        assert_eq!(
+                            remainder.to_array(),
+                            core::array::from_fn(|lane| random_lhs[lane] % random_rhs[lane]),
+                        );
+                    }
                 }
             }
         }
