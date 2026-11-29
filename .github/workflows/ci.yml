@@ -137,6 +137,12 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/unchecked-divrem-wasm32.s,llvm-ir=/tmp/unchecked-divrem-wasm32.ll
           cp "$GITHUB_WORKSPACE/benchmarks/gather_bounds_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=asm=/tmp/gather-bounds.s,llvm-ir=/tmp/gather-bounds.ll
+          # The issue is about LLVM eliminating checks after a vector-wide
+          # assertion, so compare the same safe/unchecked kernels on independent
+          # vector backends rather than treating x86-64 output as universal.
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target i686-unknown-linux-gnu --release --lib -- -C target-feature=+sse2 --emit=asm=/tmp/gather-bounds-i686.s,llvm-ir=/tmp/gather-bounds-i686.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/gather-bounds-aarch64.s,llvm-ir=/tmp/gather-bounds-aarch64.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/gather-bounds-wasm32.s,llvm-ir=/tmp/gather-bounds-wasm32.ll
           # Restore the mask probe: the preceding WASM, bounds-check, and mul_high
           # steps replace src/lib.rs, so compiling without this copy would archive
           # the wrong source under a mask-operations artifact name.
@@ -230,6 +236,12 @@ jobs:
             /tmp/wasm-ascii.ll
             /tmp/gather-bounds.s
             /tmp/gather-bounds.ll
+            /tmp/gather-bounds-i686.s
+            /tmp/gather-bounds-i686.ll
+            /tmp/gather-bounds-aarch64.s
+            /tmp/gather-bounds-aarch64.ll
+            /tmp/gather-bounds-wasm32.s
+            /tmp/gather-bounds-wasm32.ll
             /tmp/mul-high-sse2.s
             /tmp/mul-high-sse2.ll
             /tmp/mul-high-avx2.s
