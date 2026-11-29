@@ -639,8 +639,8 @@ macro_rules! mul_high_impl {
                 }));
                 let high = ((lhs_chunk * rhs_chunk)
                     >> Simd::<$wide, 8>::splat(<$ty>::BITS as $wide))
-                    .cast::<$ty>()
-                    .to_array();
+                .cast::<$ty>()
+                .to_array();
 
                 for lane in 0..8 {
                     if base + lane < $lanes {
