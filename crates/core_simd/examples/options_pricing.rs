@@ -139,10 +139,34 @@ fn price_scalar(input: OptionInput) -> OptionPrice {
 
 fn main() {
     let contracts = [
-        OptionInput { spot: 100.0, strike: 100.0, rate: 0.05, maturity: 1.0, volatility: 0.2 },
-        OptionInput { spot: 100.0, strike: 110.0, rate: 0.03, maturity: 0.5, volatility: 0.25 },
-        OptionInput { spot: 80.0, strike: 75.0, rate: 0.04, maturity: 2.0, volatility: 0.3 },
-        OptionInput { spot: 120.0, strike: 125.0, rate: 0.02, maturity: 1.5, volatility: 0.18 },
+        OptionInput {
+            spot: 100.0,
+            strike: 100.0,
+            rate: 0.05,
+            maturity: 1.0,
+            volatility: 0.2,
+        },
+        OptionInput {
+            spot: 100.0,
+            strike: 110.0,
+            rate: 0.03,
+            maturity: 0.5,
+            volatility: 0.25,
+        },
+        OptionInput {
+            spot: 80.0,
+            strike: 75.0,
+            rate: 0.04,
+            maturity: 2.0,
+            volatility: 0.3,
+        },
+        OptionInput {
+            spot: 120.0,
+            strike: 125.0,
+            rate: 0.02,
+            maturity: 1.5,
+            volatility: 0.18,
+        },
     ];
     for price in price_batch(&contracts) {
         println!("call: {:.4}, put: {:.4}", price.call, price.put);
