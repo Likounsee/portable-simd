@@ -75,11 +75,8 @@ mod tests {
                 let b = i8x16::splat(signed);
                 let actual = maddubs(a, b).to_array();
                 // maddubs adds two adjacent products before saturating.
-                let pair_sum =
-                    2 * i32::from(unsigned) * i32::from(signed);
-                let expected = pair_sum
-                    .clamp(i32::from(i16::MIN), i32::from(i16::MAX))
-                    as i16;
+                let pair_sum = 2 * i32::from(unsigned) * i32::from(signed);
+                let expected = pair_sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
                 assert_eq!(
                     actual, [expected; 8],
                     "unsigned={unsigned}, signed={signed}"
