@@ -281,11 +281,19 @@ fn run_unaligned_cases() {
             black_box(&scalar_output);
         });
         measure("SIMD masked store", || {
-            simd_store(black_box(value), black_box(&mut simd_output), black_box(enabled));
+            simd_store(
+                black_box(value),
+                black_box(&mut simd_output),
+                black_box(enabled),
+            );
             black_box(&simd_output);
         });
         measure("scalar masked store", || {
-            scalar_store(black_box(value), black_box(&mut scalar_output), black_box(enabled));
+            scalar_store(
+                black_box(value),
+                black_box(&mut scalar_output),
+                black_box(enabled),
+            );
             black_box(&scalar_output);
         });
     }
