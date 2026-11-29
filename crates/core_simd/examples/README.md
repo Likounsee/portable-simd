@@ -9,6 +9,8 @@ cargo test -p core_simd --example dot_product
 cargo test -p core_simd --example mandelbrot
 cargo test -p core_simd --example stencil
 cargo test -p core_simd --example triangle_xform
+cargo test -p core_simd --example options_pricing
+cargo test -p core_simd --example triangle_xform
 ```
 
 The `mandelbrot` example renders the escape-time fractal four pixels at a time
@@ -22,3 +24,7 @@ boundaries, handles incomplete SIMD chunks, and compares against a scalar
 reference over several grid sizes.
 
 The `triangle_xform` example transforms all three vertices of a triangle in parallel lanes using a homogeneous 4x4 matrix. It includes affine and perspective-divide cases and checks the SIMD result against a scalar reference.
+
+The `triangle_xform` example transforms three 3D vertices in parallel using a homogeneous 4x4 matrix, including perspective division and scalar-reference tests.
+
+The `options_pricing` example evaluates European call and put prices with a four-lane Black-Scholes implementation. It handles arbitrary batch lengths, uses safe neutral padding for the final partial vector, and checks its results against a scalar reference and a known at-the-money price.
