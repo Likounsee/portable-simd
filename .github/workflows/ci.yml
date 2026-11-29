@@ -84,7 +84,7 @@ jobs:
           # Capture the same mask operations on independent vector backends.
           # These are compile-only probes: no cross linker or target execution is
           # required, and the emitted LLVM IR/assembly can be compared directly.
-          rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown loongarch64-unknown-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu i686-unknown-linux-gnu wasm32-unknown-unknown loongarch64-unknown-linux-gnu
           # Compile the exported probe functions as an rlib for cross targets.
           # This emits optimized IR/assembly without requiring a target linker.
           sed '/^fn main()/,$d' "$GITHUB_WORKSPACE/benchmarks/mask_ops_codegen.rs" > /tmp/core-simd-benchmark/src/lib.rs
@@ -119,6 +119,9 @@ jobs:
           AVX2_MUL_TARGET_DIR="$RUNNER_TEMP/core-simd-mul-high-avx2-target"
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$AVX2_MUL_TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+avx2 --emit=asm=/tmp/mul-high-avx2.s,llvm-ir=/tmp/mul-high-avx2.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mul-high-aarch64.s,llvm-ir=/tmp/mul-high-aarch64.ll
+          # The 32-bit target selects the widened usize/isize strategy, while
+          # x86-64 and AArch64 select the 64-bit limb strategy.
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target i686-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/mul-high-i686.s,llvm-ir=/tmp/mul-high-i686.ll
           # Inspect unchecked integer div/rem lowering. The AArch64 build
           # intentionally retains scalar fallback code for non-power-of-two
           # vectors; x86 and WASM builds expose their selected SIMD lowering.
@@ -229,6 +232,8 @@ jobs:
             /tmp/mul-high-avx2.ll
             /tmp/mul-high-aarch64.s
             /tmp/mul-high-aarch64.ll
+            /tmp/mul-high-i686.s
+            /tmp/mul-high-i686.ll
             /tmp/unchecked-divrem-sse2.s
             /tmp/unchecked-divrem-sse2.ll
             /tmp/unchecked-divrem-avx2.s
