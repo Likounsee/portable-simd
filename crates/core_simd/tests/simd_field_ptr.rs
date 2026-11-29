@@ -1,6 +1,10 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{Simd, prelude::simd_field_ptr};
+use core_simd::simd::{
+    Simd,
+    prelude::simd_field_ptr,
+    ptr::{SimdConstPtr, SimdMutPtr, without_provenance, without_provenance_mut},
+};
 
 #[repr(C)]
 struct Record {
@@ -78,4 +82,63 @@ fn packed_field_projection_computes_addresses_without_dereferencing() {
 
     // Packed fields may be unaligned; intentionally verify addresses only.
     assert_eq!(field_addresses, expected);
+}
+
+
+#[test]
+fn const_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
+    let base_addresses = [0x1000_usize; 4];
+    let offsets = [
+        0,
+        isize::MAX as usize,
+        (isize::MAX as usize).wrapping_add(1),
+        usize::MAX,
+    ];
+    let pointers = without_provenance::<u8, 4>(Simd::from_array(base_addresses));
+    let offsets = Simd::from_array(offsets);
+
+    let actual_add = pointers.wrapping_add(offsets).addr().to_array();
+    let actual_sub = pointers.wrapping_sub(offsets).addr().to_array();
+    let expected_add = core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<u8>(base_addresses[lane])
+            .wrapping_add(offsets.as_array()[lane])
+            .addr()
+    });
+    let expected_sub = core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<u8>(base_addresses[lane])
+            .wrapping_sub(offsets.as_array()[lane])
+            .addr()
+    });
+
+    assert_eq!(actual_add, expected_add);
+    assert_eq!(actual_sub, expected_sub);
+}
+
+#[test]
+fn mutable_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
+    let base_addresses = [0x2000_usize; 4];
+    let offsets = [
+        0,
+        isize::MAX as usize,
+        (isize::MAX as usize).wrapping_add(1),
+        usize::MAX,
+    ];
+    let pointers = without_provenance_mut::<u8, 4>(Simd::from_array(base_addresses));
+    let offsets = Simd::from_array(offsets);
+
+    let actual_add = pointers.wrapping_add(offsets).addr().to_array();
+    let actual_sub = pointers.wrapping_sub(offsets).addr().to_array();
+    let expected_add = core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<u8>(base_addresses[lane])
+            .wrapping_add(offsets.as_array()[lane])
+            .addr()
+    });
+    let expected_sub = core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<u8>(base_addresses[lane])
+            .wrapping_sub(offsets.as_array()[lane])
+            .addr()
+    });
+
+    assert_eq!(actual_add, expected_add);
+    assert_eq!(actual_sub, expected_sub);
 }
