@@ -758,3 +758,12 @@ This is the change ledger for the `Likounsee/portable-simd` fork. It replaces a 
 - Added an optimized code-generation probe for signed and unsigned 8/16/32/64-bit lanes, with SSE2, AVX2, AArch64, and WASM builds in CI.
 - Existing lane-count-generated correctness tests cover signed/unsigned types and odd vector widths; the new CI builds provide the backend validation.
 - Validation is pending on the next full GitHub Actions run; no performance improvement is claimed until the generated artifacts are inspected.
+
+### 2026-11-29 — extend integer SIMD work to unsigned division and pointer-width multiplication
+
+- The source audit found that `SimdUint::unchecked_div` and `unchecked_rem` still used explicit per-lane scalar loops, even though the signed implementation had already moved to SIMD intrinsics. Replaced those loops with `simd_div` and `simd_rem` on non-AArch64 targets and power-of-two AArch64 shapes; retained the narrow scalar fallback for AArch64 non-power-of-two shapes.
+- The existing unchecked arithmetic tests exercise signed and unsigned 8/16/32/64-bit and pointer-width integers over the generated lane-count matrix, including odd widths. The codegen probe already includes unsigned probes for all fixed-width types and odd i32/u32 lane counts.
+- A second source audit found that unsigned `usize::mul_high` still selected the scalar strategy on both pointer widths. It now uses the 32-bit widening SIMD path on 32-bit targets and the 64-bit limb SIMD path on 64-bit targets, matching the signed `isize` strategy split.
+- Added deterministic randomized `usize::mul_high` parity tests against a u128 reference for every generated lane count. Existing large-lane boundary tests continue to cover usize at 16/32/64 lanes.
+- Extended optimized codegen CI to compile and archive the `mul_high` probe for i686 in addition to x86-64 and AArch64, so both pointer-width implementation selections are covered.
+- These are implementation and regression-coverage improvements, not a performance claim. The current-head CI, including Release and cross-target runs, must pass before #440 or #481 can be marked fully validated.
