@@ -907,3 +907,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The new all-example CI gate compiled the ported examples and caught a test-only name-resolution error in dot_product.
 - The smoke test had a local `use super::*`, but the second regression test was a sibling function and could not see that local import.
 - Moved the import to the test module scope so both tests can access the example's dot-product functions. No production algorithm or example output changed.
+
+## 2026-11-29 — Correct the exhaustive maddubs reference (#366)
+
+- The all-byte-pairs regression in `issue_366_maddubs` incorrectly expected a single unsigned-by-signed product for each output lane.
+- The operation under test sums two adjacent products before saturating to i16. Since the exhaustive case splats the same input byte across all lanes, its scalar oracle must therefore calculate `2 * unsigned * signed` before clamping.
+- Corrected the oracle; the SIMD implementation itself was not changed. The previous CI failure was a test-oracle bug, not evidence of an implementation mismatch.
