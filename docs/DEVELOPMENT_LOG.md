@@ -810,3 +810,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The cases use the same deterministic boundary cross-product and random operand checks as the existing #440 Release regressions, and compare against full-width scalar products.
 - Together with the codegen probes committed immediately before this batch, every widened integer family and the 64-bit limb family now has explicit odd-lane regression and codegen coverage for the eight-lane chunk loop.
 - The test matrix is committed, but CI has not yet started on the current head; no passing result is claimed.
+
+
+## 2026-11-29 — Lock down #356 u32 slice-length boundary semantics
+
+- Extracted the vector-wide index predicate in `benchmarks/gather_bounds_codegen.rs` into an inline helper used by the reproducer, preserving the original optimized code shape.
+- Added tests for the exact `u32::MAX` slice-length boundary without allocating a multi-gigabyte slice: index `u32::MAX - 1` is valid, while index `u32::MAX` is not.
+- Added a 64-bit-only test proving that a slice length of `u32::MAX + 1` contains every possible u32 index and can safely take the fast path.
+- These tests prevent the previous `>=` versus `>` off-by-one from silently returning. They are committed, but current-head CI is still queued.

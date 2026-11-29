@@ -43,3 +43,29 @@ fn scalar_and_unchecked_baselines_match_for_valid_indices() {
     assert_eq!(checked, [1; 8]);
     assert_eq!(unchecked, checked);
 }
+
+#[test]
+fn vector_bounds_predicate_handles_the_exact_u32_length_boundary() {
+    let last_valid = Simd::splat(u32::MAX - 1);
+    let first_invalid = Simd::splat(u32::MAX);
+
+    assert!(gather_bounds_codegen::all_indices_in_bounds(
+        last_valid,
+        u32::MAX as usize,
+    ));
+    assert!(!gather_bounds_codegen::all_indices_in_bounds(
+        first_invalid,
+        u32::MAX as usize,
+    ));
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn vector_bounds_predicate_accepts_every_u32_index_above_the_u32_length_limit() {
+    let largest_u32_index = Simd::splat(u32::MAX);
+
+    assert!(gather_bounds_codegen::all_indices_in_bounds(
+        largest_u32_index,
+        u32::MAX as usize + 1,
+    ));
+}

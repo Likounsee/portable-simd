@@ -4,12 +4,19 @@ use core_simd::simd::{Simd, cmp::SimdPartialOrd};
 
 /// Reproduces upstream issue #356's vector-wide bounds assertion followed by
 /// scalar slice indexing.
+/// Checks whether every u32 lane index is valid for a slice of `len`.
+///
+/// A slice longer than the u32 index range contains every possible u32 index,
+/// so no narrowing conversion or vector comparison is needed in that case.
+#[inline(always)]
+fn all_indices_in_bounds(indices: Simd<u32, 8>, len: usize) -> bool {
+    len > u32::MAX as usize || indices.simd_lt(Simd::splat(len as u32)).all()
+}
+
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u32]) {
-    assert!(
-        values.len() > u32::MAX as usize || indices.simd_lt(Simd::splat(values.len() as u32)).all()
-    );
+    assert!(all_indices_in_bounds(indices, values.len()));
 
     indices
         .as_array()
