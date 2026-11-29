@@ -239,17 +239,14 @@ fn run_unaligned_cases() {
     let value = Simd::from_array([10.0_f32, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0]);
     let enabled = [true, false, true, true, false, true, false, true];
     let source_address = source.as_ptr().addr();
-    let source_aligned_start =
-        ((16 - (source_address & 15)) & 15) / core::mem::size_of::<f32>();
+    let source_aligned_start = ((16 - (source_address & 15)) & 15) / core::mem::size_of::<f32>();
 
     let mut simd_storage = [SENTINEL; LANES + 8];
     let mut scalar_storage = [SENTINEL; LANES + 8];
     let simd_address = simd_storage.as_ptr().addr();
     let scalar_address = scalar_storage.as_ptr().addr();
-    let simd_aligned_start =
-        ((16 - (simd_address & 15)) & 15) / core::mem::size_of::<f32>();
-    let scalar_aligned_start =
-        ((16 - (scalar_address & 15)) & 15) / core::mem::size_of::<f32>();
+    let simd_aligned_start = ((16 - (simd_address & 15)) & 15) / core::mem::size_of::<f32>();
+    let scalar_aligned_start = ((16 - (scalar_address & 15)) & 15) / core::mem::size_of::<f32>();
 
     for offset in 0..4 {
         let source_start = source_aligned_start + offset;
