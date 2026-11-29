@@ -12,6 +12,7 @@ cargo test -p core_simd --example triangle_xform
 cargo test -p core_simd --example options_pricing
 cargo test -p core_simd --example slice_sum
 cargo test -p core_simd --example fannkuch_redux
+cargo test -p core_simd --example aobench
 ```
 
 The `mandelbrot` example renders the escape-time fractal four pixels at a time
