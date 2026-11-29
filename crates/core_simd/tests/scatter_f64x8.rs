@@ -13,12 +13,7 @@ fn scatter_f64x8(
     values.scatter_select(target_slice, mask, indices);
 }
 
-fn assert_scatter_case(
-    mask: [bool; 8],
-    indices: [usize; 8],
-    input: [f64; 8],
-    offset: usize,
-) {
+fn assert_scatter_case(mask: [bool; 8], indices: [usize; 8], input: [f64; 8], offset: usize) {
     let mut storage = vec![-1234.5_f64; 132];
     let target = &mut storage[offset..offset + 129];
     let mask = Mask::<isize, 8>::from_array(mask);
@@ -61,15 +56,14 @@ fn f64x8_scatter_select_writes_all_selected_lanes() {
     // the same value, so the final result is deterministic.
     let mut values = vec![0.0_f64; 129];
     let target = Simd::<f64, 8>::splat(1.0);
-    target.scatter_select(
-        &mut values,
-        Mask::splat(true),
-        Simd::splat(1),
-    );
+    target.scatter_select(&mut values, Mask::splat(true), Simd::splat(1));
     assert_eq!(values[1], 1.0);
-    assert!(values.iter().enumerate().all(|(index, value)| {
-        index == 1 || *value == 0.0
-    }));
+    assert!(
+        values
+            .iter()
+            .enumerate()
+            .all(|(index, value)| { index == 1 || *value == 0.0 })
+    );
 }
 
 #[test]

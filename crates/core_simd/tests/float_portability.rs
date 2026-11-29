@@ -162,7 +162,6 @@ float_portability_tests!(
     0x0010_0000_0000_0000,
 );
 
-
 // f16 has only 65,536 bit patterns, so portability-sensitive classification
 // and sign operations can be checked exhaustively instead of sampling edge
 // cases. Run the same sweep for every supported SIMD lane count.

@@ -682,10 +682,18 @@ macro_rules! mul_high_impl {
 
             for base in (0..$lanes).step_by(8) {
                 let lhs_chunk = Simd::<$ty, 8>::from_array(core::array::from_fn(|lane| {
-                    if base + lane < $lanes { lhs[base + lane] } else { 0 }
+                    if base + lane < $lanes {
+                        lhs[base + lane]
+                    } else {
+                        0
+                    }
                 }));
                 let rhs_chunk = Simd::<$ty, 8>::from_array(core::array::from_fn(|lane| {
-                    if base + lane < $lanes { rhs[base + lane] } else { 0 }
+                    if base + lane < $lanes {
+                        rhs[base + lane]
+                    } else {
+                        0
+                    }
                 }));
                 let lhs_unsigned: Simd<u64, 8> = lhs_chunk.cast();
                 let rhs_unsigned: Simd<u64, 8> = rhs_chunk.cast();
@@ -700,10 +708,11 @@ macro_rules! mul_high_impl {
                 let cross_left = lhs_low * rhs_high;
                 let cross_right = lhs_high * rhs_low;
                 let high_product = lhs_high * rhs_high;
-                let middle =
-                    (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
-                let unsigned_high =
-                    high_product + (cross_left >> shift) + (cross_right >> shift) + (middle >> shift);
+                let middle = (low_product >> shift) + (cross_left & mask) + (cross_right & mask);
+                let unsigned_high = high_product
+                    + (cross_left >> shift)
+                    + (cross_right >> shift)
+                    + (middle >> shift);
 
                 let lhs_negative = lhs_chunk.simd_lt(Simd::splat(0));
                 let rhs_negative = rhs_chunk.simd_lt(Simd::splat(0));

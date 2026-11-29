@@ -3,8 +3,8 @@
 //! Sum an arbitrary-length slice with portable SIMD.
 //! Run with: cargo test -p core_simd --example slice_sum
 
-use core_simd::simd::num::SimdUint;
 use core_simd::simd::Simd;
+use core_simd::simd::num::SimdUint;
 
 const LANES: usize = 8;
 
@@ -18,15 +18,11 @@ pub fn simd_sum(values: &[u64]) -> u64 {
     let mut total = 0_u64;
 
     for chunk in vectors.chunks_exact(LANES) {
-        let lanes = Simd::<u64, LANES>::from_array(
-            core::array::from_fn(|lane| chunk[lane]),
-        );
+        let lanes = Simd::<u64, LANES>::from_array(core::array::from_fn(|lane| chunk[lane]));
         total = total.wrapping_add(lanes.reduce_sum());
     }
 
-    tail.iter()
-        .copied()
-        .fold(total, u64::wrapping_add)
+    tail.iter().copied().fold(total, u64::wrapping_add)
 }
 
 fn scalar_sum(values: &[u64]) -> u64 {
@@ -66,17 +62,7 @@ mod tests {
 
     #[test]
     fn wraps_at_u64_boundary_like_scalar_reference() {
-        let values = [
-            u64::MAX,
-            1,
-            u64::MAX - 1,
-            3,
-            0,
-            u64::MAX,
-            7,
-            11,
-            13,
-        ];
+        let values = [u64::MAX, 1, u64::MAX - 1, 3, 0, u64::MAX, 7, 11, 13];
         assert_eq!(simd_sum(&values), scalar_sum(&values));
     }
 

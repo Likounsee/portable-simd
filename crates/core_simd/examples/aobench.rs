@@ -6,8 +6,8 @@
 //! Test with: cargo test -p core_simd --example aobench
 
 use core_simd::simd::prelude::*;
-use std_float::StdFloat;
 use std::f32::consts::PI;
+use std_float::StdFloat;
 
 const LANES: usize = 4;
 const AO_SAMPLES: usize = 32;
@@ -163,9 +163,7 @@ fn hemisphere_direction(normal: Vec3, sample: usize) -> Vec3 {
     };
     let tangent = helper.cross(normal).normalized();
     let bitangent = normal.cross(tangent);
-    (tangent * (radius * angle.cos())
-        + bitangent * (radius * angle.sin())
-        + normal * height)
+    (tangent * (radius * angle.cos()) + bitangent * (radius * angle.sin()) + normal * height)
         .normalized()
 }
 
@@ -203,8 +201,7 @@ fn ambient_occlusion_simd(point: Vec3, normal: Vec3) -> f32 {
             let oy = f32x4::splat(origin.y - sphere.center.y);
             let oz = f32x4::splat(origin.z - sphere.center.z);
             let half_b = ox * dx + oy * dy + oz * dz;
-            let c = ox * ox + oy * oy + oz * oz
-                - f32x4::splat(sphere.radius * sphere.radius);
+            let c = ox * ox + oy * oy + oz * oz - f32x4::splat(sphere.radius * sphere.radius);
             let discriminant = half_b * half_b - c;
             // Match the scalar branch: do not feed a negative discriminant to
             // sqrt in inactive lanes. Besides avoiding NaNs in those lanes,
@@ -217,10 +214,11 @@ fn ambient_occlusion_simd(point: Vec3, normal: Vec3) -> f32 {
             let far_distance = -half_b + root;
             // If a ray begins inside a sphere, the near root is behind it;
             // use the positive exit root instead.
-            let distance = near_distance.simd_gt(f32x4::splat(EPSILON))
+            let distance = near_distance
+                .simd_gt(f32x4::splat(EPSILON))
                 .select(near_distance, far_distance);
-            let sphere_hit = discriminant.simd_ge(f32x4::splat(0.0))
-                & distance.simd_gt(f32x4::splat(EPSILON));
+            let sphere_hit =
+                discriminant.simd_ge(f32x4::splat(0.0)) & distance.simd_gt(f32x4::splat(EPSILON));
             hit_count += sphere_hit.select(f32x4::splat(1.0), f32x4::splat(0.0));
         }
 
@@ -304,8 +302,12 @@ fn write_pgm(path: &str, width: usize, height: usize, pixels: &[u8]) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let width = args.next().map_or(160, |value| value.parse().expect("width must be an integer"));
-    let height = args.next().map_or(120, |value| value.parse().expect("height must be an integer"));
+    let width = args.next().map_or(160, |value| {
+        value.parse().expect("width must be an integer")
+    });
+    let height = args.next().map_or(120, |value| {
+        value.parse().expect("height must be an integer")
+    });
     let output = args.next().unwrap_or_else(|| "aobench.pgm".to_owned());
 
     let pixels = render(width, height);
@@ -335,8 +337,14 @@ mod tests {
             (Vec3::new(0.0, 0.72, 0.0), Vec3::new(0.0, 1.0, 0.0)),
             // Also exercise exit-root selection when the sample origin is inside a sphere.
             (SPHERES[0].center, Vec3::new(1.0, 0.0, 0.0)),
-            (Vec3::new(-0.5, 0.5, 0.0), Vec3::new(-0.7, 0.4, 0.2).normalized()),
-            (Vec3::new(0.3, 0.4, 0.2), Vec3::new(0.3, -0.7, 0.6).normalized()),
+            (
+                Vec3::new(-0.5, 0.5, 0.0),
+                Vec3::new(-0.7, 0.4, 0.2).normalized(),
+            ),
+            (
+                Vec3::new(0.3, 0.4, 0.2),
+                Vec3::new(0.3, -0.7, 0.6).normalized(),
+            ),
         ];
 
         for (point, normal) in points_and_normals {

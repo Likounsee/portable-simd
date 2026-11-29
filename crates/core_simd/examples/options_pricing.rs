@@ -59,9 +59,8 @@ fn price_four(
     let root_time = maturity.sqrt();
     let sigma_root_time = volatility * root_time;
     let variance = volatility * volatility;
-    let d1 = ((spot / strike).ln()
-        + (rate + f32x4::splat(0.5) * variance) * maturity)
-        / sigma_root_time;
+    let d1 =
+        ((spot / strike).ln() + (rate + f32x4::splat(0.5) * variance) * maturity) / sigma_root_time;
     let d2 = d1 - sigma_root_time;
     let discounted_strike = strike * (-rate * maturity).exp();
 
@@ -91,15 +90,13 @@ pub fn price_batch(inputs: &[OptionInput]) -> Vec<OptionPrice> {
         }
 
         // Valid neutral padding keeps the unused lanes away from log(0) and 0/0.
-        let lane = |index: usize, field: fn(&OptionInput) -> f32| {
-            chunk.get(index).map_or(1.0, field)
-        };
+        let lane =
+            |index: usize, field: fn(&OptionInput) -> f32| chunk.get(index).map_or(1.0, field);
         let spot = f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.spot)));
         let strike = f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.strike)));
         let rate = f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.rate)));
         let maturity = f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.maturity)));
-        let volatility =
-            f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.volatility)));
+        let volatility = f32x4::from_array(core::array::from_fn(|i| lane(i, |x| x.volatility)));
 
         let (calls, puts) = price_four(spot, strike, rate, maturity, volatility);
         let calls = calls.to_array();
@@ -120,11 +117,7 @@ fn normal_cdf_scalar(x: f32) -> f32 {
     let polynomial = polynomial * t + CDF_B2;
     let polynomial = (polynomial * t + CDF_B1) * t;
     let tail = (-0.5 * magnitude * magnitude).exp() * INV_SQRT_2PI * polynomial;
-    if x < 0.0 {
-        tail
-    } else {
-        1.0 - tail
-    }
+    if x < 0.0 { tail } else { 1.0 - tail }
 }
 
 #[cfg(test)]
@@ -136,10 +129,8 @@ fn price_scalar(input: OptionInput) -> OptionPrice {
     let d2 = d1 - sigma_root_time;
     let discounted_strike = input.strike * (-input.rate * input.maturity).exp();
     OptionPrice {
-        call: input.spot * normal_cdf_scalar(d1)
-            - discounted_strike * normal_cdf_scalar(d2),
-        put: discounted_strike * normal_cdf_scalar(-d2)
-            - input.spot * normal_cdf_scalar(-d1),
+        call: input.spot * normal_cdf_scalar(d1) - discounted_strike * normal_cdf_scalar(d2),
+        put: discounted_strike * normal_cdf_scalar(-d2) - input.spot * normal_cdf_scalar(-d1),
     }
 }
 

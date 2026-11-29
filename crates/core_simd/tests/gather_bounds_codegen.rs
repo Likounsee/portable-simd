@@ -25,7 +25,10 @@ fn vector_assertion_rejects_an_out_of_bounds_lane_before_writing() {
     }));
 
     assert!(result.is_err());
-    assert_eq!(values, [10; 8], "the assertion must run before any lane writes");
+    assert_eq!(
+        values, [10; 8],
+        "the assertion must run before any lane writes"
+    );
 }
 
 #[test]

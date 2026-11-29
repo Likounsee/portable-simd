@@ -20,9 +20,9 @@ fn projects_const_struct_pointers_to_fields() {
         Record { _tag: 3, value: 33 },
         Record { _tag: 4, value: 44 },
     ];
-    let pointers = Simd::<*const Record, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
-    );
+    let pointers = Simd::<*const Record, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of!(records[lane])
+    }));
     let fields: Simd<*const u64, 4> = simd_field_ptr!(pointers, Record, value);
 
     // SAFETY: every projected pointer refers to the initialized, aligned
@@ -39,9 +39,9 @@ fn projects_mut_struct_pointers_to_fields() {
         Record { _tag: 3, value: 33 },
         Record { _tag: 4, value: 44 },
     ];
-    let pointers = Simd::<*mut Record, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
-    );
+    let pointers = Simd::<*mut Record, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of_mut!(records[lane])
+    }));
     let fields: Simd<*mut u64, 4> = simd_field_ptr!(pointers, Record, value);
     let fields = fields.to_array();
 
@@ -71,9 +71,9 @@ fn packed_field_projection_computes_addresses_without_dereferencing() {
         PackedRecord { _tag: 3, value: 33 },
         PackedRecord { _tag: 4, value: 44 },
     ];
-    let pointers = Simd::<*mut PackedRecord, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of_mut!(records[lane])),
-    );
+    let pointers = Simd::<*mut PackedRecord, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of_mut!(records[lane])
+    }));
     let fields: Simd<*mut u32, 4> = simd_field_ptr!(pointers, PackedRecord, value);
     let base_addresses = pointers.to_array().map(|pointer| pointer as usize);
     let field_addresses = fields.to_array().map(|pointer| pointer as usize);
@@ -95,9 +95,9 @@ fn projects_tuple_struct_fields_with_their_layout_offset() {
         TupleRecord(3, 33),
         TupleRecord(4, 44),
     ];
-    let pointers = Simd::<*const TupleRecord, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
-    );
+    let pointers = Simd::<*const TupleRecord, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of!(records[lane])
+    }));
     let fields: Simd<*const u64, 4> = simd_field_ptr!(pointers, TupleRecord, 1);
     let actual = fields.to_array().map(|pointer| pointer as usize);
     let expected = pointers
@@ -107,19 +107,22 @@ fn projects_tuple_struct_fields_with_their_layout_offset() {
     assert_eq!(actual, expected);
     // SAFETY: every projected pointer refers to the initialized, aligned
     // second field of a live TupleRecord.
-    assert_eq!(unsafe { fields.to_array().map(|pointer| *pointer) }, [11, 22, 33, 44]);
+    assert_eq!(
+        unsafe { fields.to_array().map(|pointer| *pointer) },
+        [11, 22, 33, 44]
+    );
 }
 
 #[test]
 fn pointer_wrapping_offsets_scale_by_the_pointee_size() {
     let values = [10_u32, 20, 30, 40, 50, 60];
-    let const_pointers = Simd::<*const u32, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of!(values[lane + 1])),
-    );
+    let const_pointers = Simd::<*const u32, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of!(values[lane + 1])
+    }));
     let mut mutable_values = [10_u32, 20, 30, 40, 50, 60];
-    let mutable_pointers = Simd::<*mut u32, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of_mut!(mutable_values[lane + 1])),
-    );
+    let mutable_pointers = Simd::<*mut u32, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of_mut!(mutable_values[lane + 1])
+    }));
     let offsets = Simd::from_array([0_usize, 1, 2, 3]);
 
     let const_add = const_pointers.wrapping_add(offsets).addr().to_array();
@@ -203,7 +206,6 @@ fn mutable_pointer_wrapping_offsets_match_scalar_pointer_semantics() {
     assert_eq!(actual_sub, expected_sub);
 }
 
-
 #[repr(C)]
 struct NestedPayload {
     _prefix: u16,
@@ -221,17 +223,41 @@ fn nested_field_projection_composes_and_evaluates_each_base_once() {
     use core::cell::Cell;
 
     let records = [
-        NestedRecord { _tag: 1, payload: NestedPayload { _prefix: 10, value: 101 } },
-        NestedRecord { _tag: 2, payload: NestedPayload { _prefix: 20, value: 202 } },
-        NestedRecord { _tag: 3, payload: NestedPayload { _prefix: 30, value: 303 } },
-        NestedRecord { _tag: 4, payload: NestedPayload { _prefix: 40, value: 404 } },
+        NestedRecord {
+            _tag: 1,
+            payload: NestedPayload {
+                _prefix: 10,
+                value: 101,
+            },
+        },
+        NestedRecord {
+            _tag: 2,
+            payload: NestedPayload {
+                _prefix: 20,
+                value: 202,
+            },
+        },
+        NestedRecord {
+            _tag: 3,
+            payload: NestedPayload {
+                _prefix: 30,
+                value: 303,
+            },
+        },
+        NestedRecord {
+            _tag: 4,
+            payload: NestedPayload {
+                _prefix: 40,
+                value: 404,
+            },
+        },
     ];
     let calls = Cell::new(0);
     let make_pointers = || {
         calls.set(calls.get() + 1);
-        Simd::<*const NestedRecord, 4>::from_array(
-            core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
-        )
+        Simd::<*const NestedRecord, 4>::from_array(core::array::from_fn(|lane| {
+            core::ptr::addr_of!(records[lane])
+        }))
     };
 
     // The macro accepts nested projections, and its base expression must be
@@ -239,9 +265,11 @@ fn nested_field_projection_composes_and_evaluates_each_base_once() {
     let payloads: Simd<*const NestedPayload, 4> =
         simd_field_ptr!(make_pointers(), NestedRecord, payload);
     assert_eq!(calls.get(), 1);
-    let values: Simd<*const u64, 4> =
-        simd_field_ptr!(payloads, NestedPayload, value);
+    let values: Simd<*const u64, 4> = simd_field_ptr!(payloads, NestedPayload, value);
 
     // SAFETY: every projected pointer refers to a live, initialized u64 field.
-    assert_eq!(unsafe { values.to_array().map(|pointer| *pointer) }, [101, 202, 303, 404]);
+    assert_eq!(
+        unsafe { values.to_array().map(|pointer| *pointer) },
+        [101, 202, 303, 404]
+    );
 }

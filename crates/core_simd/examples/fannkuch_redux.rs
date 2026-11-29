@@ -26,10 +26,7 @@ fn advance_permutation(permutation: &mut [u8], counters: &mut [usize]) {
 /// Each SIMD lane owns one permutation. A lane with first element k reverses
 /// its prefix through position k; per-lane masks let different permutations
 /// take different reversal lengths without scalarizing the permutation state.
-fn count_flips_simd(
-    permutations: &mut [Simd<u8, LANES>; MAX_N],
-    n: usize,
-) -> Simd<u32, LANES> {
+fn count_flips_simd(permutations: &mut [Simd<u8, LANES>; MAX_N], n: usize) -> Simd<u32, LANES> {
     let mut flips = Simd::<u32, LANES>::splat(0);
     let mut active = permutations[0].simd_ne(Simd::splat(0));
 

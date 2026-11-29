@@ -591,16 +591,22 @@ macro_rules! signed_large_lane_mul_high_test {
         fn $name() {
             const LANES: usize = $lanes;
             const BOUNDARIES: [$ty; 8] = [
-                <$ty>::MIN, <$ty>::MIN + 1, -2, -1, 0, 1, <$ty>::MAX - 1, <$ty>::MAX,
+                <$ty>::MIN,
+                <$ty>::MIN + 1,
+                -2,
+                -1,
+                0,
+                1,
+                <$ty>::MAX - 1,
+                <$ty>::MAX,
             ];
             let mut state = 0x9e37_79b9_7f4a_7c15_u64;
             for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
                 let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
                     BOUNDARIES[((base + lane) % 64) / BOUNDARIES.len()]
                 });
-                let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
-                });
+                let rhs: [$ty; LANES] =
+                    core::array::from_fn(|lane| BOUNDARIES[(base + lane) % BOUNDARIES.len()]);
                 let actual = Simd::<$ty, LANES>::from_array(lhs)
                     .mul_high(Simd::from_array(rhs))
                     .to_array();
@@ -610,12 +616,14 @@ macro_rules! signed_large_lane_mul_high_test {
                 assert_eq!(actual, expected, "LANES={LANES}, boundary base={base}");
 
                 let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
-                    state = state.wrapping_mul(6_364_136_223_846_793_005)
+                    state = state
+                        .wrapping_mul(6_364_136_223_846_793_005)
                         .wrapping_add(1_442_695_040_888_963_407);
                     state as $ty
                 });
                 let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
-                    state = state.wrapping_mul(2_862_933_555_777_941_757)
+                    state = state
+                        .wrapping_mul(2_862_933_555_777_941_757)
                         .wrapping_add(3_037_000_493);
                     state as $ty
                 });
@@ -623,8 +631,8 @@ macro_rules! signed_large_lane_mul_high_test {
                     .mul_high(Simd::from_array(random_rhs))
                     .to_array();
                 let expected: [$ty; LANES] = core::array::from_fn(|lane| {
-                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide))
-                        >> <$ty>::BITS) as $ty
+                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide)) >> <$ty>::BITS)
+                        as $ty
                 });
                 assert_eq!(actual, expected, "LANES={LANES}, randomized");
             }
@@ -638,17 +646,22 @@ macro_rules! unsigned_large_lane_mul_high_test {
         fn $name() {
             const LANES: usize = $lanes;
             const BOUNDARIES: [$ty; 8] = [
-                0, 1, 2, <$ty>::MAX / 2, <$ty>::MAX / 2 + 1,
-                <$ty>::MAX - 1, <$ty>::MAX - 2, <$ty>::MAX,
+                0,
+                1,
+                2,
+                <$ty>::MAX / 2,
+                <$ty>::MAX / 2 + 1,
+                <$ty>::MAX - 1,
+                <$ty>::MAX - 2,
+                <$ty>::MAX,
             ];
             let mut state = 0xd1b5_4a32_d192_ed03_u64;
             for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
                 let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
                     BOUNDARIES[((base + lane) % 64) / BOUNDARIES.len()]
                 });
-                let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
-                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
-                });
+                let rhs: [$ty; LANES] =
+                    core::array::from_fn(|lane| BOUNDARIES[(base + lane) % BOUNDARIES.len()]);
                 let actual = Simd::<$ty, LANES>::from_array(lhs)
                     .mul_high(Simd::from_array(rhs))
                     .to_array();
@@ -658,12 +671,14 @@ macro_rules! unsigned_large_lane_mul_high_test {
                 assert_eq!(actual, expected, "LANES={LANES}, boundary base={base}");
 
                 let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
-                    state = state.wrapping_mul(6_364_136_223_846_793_005)
+                    state = state
+                        .wrapping_mul(6_364_136_223_846_793_005)
                         .wrapping_add(1_442_695_040_888_963_407);
                     state as $ty
                 });
                 let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
-                    state = state.wrapping_mul(2_862_933_555_777_941_757)
+                    state = state
+                        .wrapping_mul(2_862_933_555_777_941_757)
                         .wrapping_add(3_037_000_493);
                     state as $ty
                 });
@@ -671,8 +686,8 @@ macro_rules! unsigned_large_lane_mul_high_test {
                     .mul_high(Simd::from_array(random_rhs))
                     .to_array();
                 let expected: [$ty; LANES] = core::array::from_fn(|lane| {
-                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide))
-                        >> <$ty>::BITS) as $ty
+                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide)) >> <$ty>::BITS)
+                        as $ty
                 });
                 assert_eq!(actual, expected, "LANES={LANES}, randomized");
             }
@@ -730,8 +745,6 @@ mod issue_440_large_lane_shapes {
     unsigned_large_lane_mul_high_test!(usizex32_release_regression, usize, u128, 32);
     unsigned_large_lane_mul_high_test!(usizex64_release_regression, usize, u128, 64);
 }
-
-
 
 // Repeat the wide-lane randomized checks across many independent operand sets.
 // This deliberately stresses the eight-lane chunk loop's partial tails (including

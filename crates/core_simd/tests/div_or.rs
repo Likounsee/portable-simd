@@ -762,9 +762,8 @@ macro_rules! signed_minimum_divisor_operator_tests {
                 let expected_div: [$ty; LANES] = core::array::from_fn(|lane| {
                     lhs[lane].checked_div(rhs[lane]).unwrap_or(<$ty>::MIN)
                 });
-                let expected_rem: [$ty; LANES] = core::array::from_fn(|lane| {
-                    lhs[lane].checked_rem(rhs[lane]).unwrap_or(0)
-                });
+                let expected_rem: [$ty; LANES] =
+                    core::array::from_fn(|lane| lhs[lane].checked_rem(rhs[lane]).unwrap_or(0));
 
                 let lhs = Simd::<$ty, LANES>::from_array(lhs);
                 let rhs = Simd::<$ty, LANES>::from_array(rhs);
