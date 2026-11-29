@@ -585,10 +585,9 @@ non_power_of_two_safe_unsigned_tests!(safe_u64, u64);
 non_power_of_two_safe_unsigned_tests!(safe_usize, usize);
 
 // AArch64 LLVM has historically ICE'd while lowering simd_rem when a divisor
-// lane contains the signed minimum value in a non-power-of-two vector. The
-// safe wrapper must preserve the scalar result while keeping that lane out of
-// the vector remainder operation.
-macro_rules! signed_minimum_remainder_tests {
+// lane contains the signed minimum value in a non-power-of-two vector. Keep
+// both safe division and remainder behavior checked against scalar semantics.
+macro_rules! signed_minimum_division_remainder_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
             use super::*;
@@ -636,11 +635,11 @@ macro_rules! signed_minimum_remainder_tests {
     };
 }
 
-signed_minimum_remainder_tests!(signed_i8_minimum_divisor, i8);
-signed_minimum_remainder_tests!(signed_i16_minimum_divisor, i16);
-signed_minimum_remainder_tests!(signed_i32_minimum_divisor, i32);
-signed_minimum_remainder_tests!(signed_i64_minimum_divisor, i64);
-signed_minimum_remainder_tests!(signed_isize_minimum_divisor, isize);
+signed_minimum_division_remainder_tests!(signed_i8_minimum_divisor, i8);
+signed_minimum_division_remainder_tests!(signed_i16_minimum_divisor, i16);
+signed_minimum_division_remainder_tests!(signed_i32_minimum_divisor, i32);
+signed_minimum_division_remainder_tests!(signed_i64_minimum_divisor, i64);
+signed_minimum_division_remainder_tests!(signed_isize_minimum_divisor, isize);
 
 // AArch64 has a compiler-lowering workaround for non-power-of-two div/rem
 // shapes. Keep power-of-two operator cases covered separately so they can use
@@ -797,7 +796,7 @@ macro_rules! signed_minimum_divisor_operator_tests {
 }
 
 #[cfg(target_arch = "aarch64")]
-mod aarch64_signed_minimum_remainder_operator {
+mod aarch64_signed_minimum_divisor_operators {
     use super::*;
 
     signed_minimum_divisor_operator_tests!(i8, i8);

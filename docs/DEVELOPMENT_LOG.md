@@ -887,3 +887,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Extended the safe-wrapper regression to verify both div_or and rem_or against scalar checked_div / checked_rem results for i8, i16, i32, i64, and isize, with three- and five-lane vectors.
 - Extended the AArch64 raw-operator regression to check both division and remainder for signed-minimum divisor lanes at 3, 5, 6, and 7 lanes. This independently covers the raw division path instead of inferring it from safe-wrapper behavior.
 - These are regression-coverage improvements; they do not claim the AArch64 workaround is unnecessary or that CI has passed.
+
+## 2026-11-29 — Complete signed-MIN division/remainder regression matrix (#427)
+
+- The safe-wrapper tests now check both division and remainder for signed-MIN divisor lanes, including the MIN / -1 invalid case and zero divisors, against scalar checked-operation oracles.
+- Coverage spans i8, i16, i32, i64, and isize at three- and five-lane widths.
+- On AArch64, raw division and remainder operators are tested independently at 3, 5, 6, and 7 lanes for all signed widths. The raw operator test includes signed-MIN divisor lanes and compares to checked scalar results.
+- The existing zero-divisor panic checks remain enabled for all signed and unsigned widths.
+- This is broader regression coverage, not a claim that the historical LLVM lowering issue is fixed on every toolchain. The current CI run must complete before marking #427 done.
