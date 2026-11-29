@@ -958,3 +958,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The quality job passed rustfmt, the architecture baseline script, all example tests, AVX-512 compile checks, standalone benchmark formatting, and benchmark compilation/artifact generation. The broader architecture/runtime matrix remains in progress; no full-matrix pass is claimed.
 
 - Updated the exclusive 91-issue inventory after validating #12: DONE is now 32/91 (35.2%) and PARTIAL is 22/91 (24.2%). The other four categories are unchanged.
+
+## 2026-11-29 — Record #426 scalar auto-vectorization evidence
+
+- Inspected the current x86-64 SSE2 assembly for all ten scalar/SIMD #426 kernels.
+- LLVM auto-vectorizes the scalar four-element add, subtract, multiply, and divide loops to the same packed `addps`, `subps`, `mulps`, and `divps` instructions used by the explicit SIMD kernels. The scalar kernels additionally load/store their array arguments; the explicit SIMD functions receive their values in vector registers.
+- The scalar fused multiply-add probe calls scalar `fmaf` four times, while the relaxed SIMD probe emits packed multiply plus add. Their fusion contracts differ, so this is not a valid direct speed comparison.
+- Kept #426 in INVESTIGATE: assembly inspection alone does not establish wall-clock performance. A valid conclusion still needs a repeatable benchmark on named hardware and compiler versions.
