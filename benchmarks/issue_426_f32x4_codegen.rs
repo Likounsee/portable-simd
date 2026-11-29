@@ -20,11 +20,11 @@ macro_rules! scalar_probe {
 }
 
 macro_rules! simd_probe {
-    ($name:ident, $op:ident) => {
+    ($name:ident, $op:expr) => {
         #[inline(never)]
         #[unsafe(no_mangle)]
         pub fn $name(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
-            lhs.$op(rhs)
+            ($op)(lhs, rhs)
         }
     };
 }
@@ -35,10 +35,10 @@ scalar_probe!(issue_426_scalar_mul, |a: f32, b: f32| a * b);
 scalar_probe!(issue_426_scalar_div, |a: f32, b: f32| a / b);
 scalar_probe!(issue_426_scalar_mul_add, |a: f32, b: f32| a.mul_add(0.75, b));
 
-simd_probe!(issue_426_simd_add, add);
-simd_probe!(issue_426_simd_sub, sub);
-simd_probe!(issue_426_simd_mul, mul);
-simd_probe!(issue_426_simd_div, div);
+simd_probe!(issue_426_simd_add, |a, b| a + b);
+simd_probe!(issue_426_simd_sub, |a, b| a - b);
+simd_probe!(issue_426_simd_mul, |a, b| a * b);
+simd_probe!(issue_426_simd_div, |a, b| a / b);
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn issue_426_simd_mul_add(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
