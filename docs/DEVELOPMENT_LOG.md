@@ -895,3 +895,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - On AArch64, raw division and remainder operators are tested independently at 3, 5, 6, and 7 lanes for all signed widths. The raw operator test includes signed-MIN divisor lanes and compares to checked scalar results.
 - The existing zero-divisor panic checks remain enabled for all signed and unsigned widths.
 - This is broader regression coverage, not a claim that the historical LLVM lowering issue is fixed on every toolchain. The current CI run must complete before marking #427 done.
+
+## 2026-11-29 — Cover zero-divisor guards on AArch64 SIMD shapes (#427)
+
+- The previous zero-divisor panic tests used three lanes, which only exercised the AArch64 non-power-of-two scalar fallback.
+- Added matching four-lane tests for both integer division and remainder. Four lanes take the power-of-two branch and therefore verify that the vector-wide guard rejects a zero divisor before the SIMD intrinsic is reached.
+- The new checks cover all five signed and all five unsigned integer types, in addition to the existing three-lane cases.

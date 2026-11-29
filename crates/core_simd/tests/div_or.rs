@@ -827,6 +827,24 @@ macro_rules! zero_divisor_operator_tests {
                 let rhs = Simd::from_array([1, 0, 1]);
                 let _ = lhs % rhs;
             }
+
+            // Four lanes exercise the power-of-two path that reaches the SIMD
+            // intrinsic after the vector-wide zero-divisor guard.
+            #[test]
+            #[should_panic(expected = "attempt to divide by zero")]
+            fn division_operator_rejects_zero_in_power_of_two_vector() {
+                let lhs = Simd::<$ty, 4>::splat(1);
+                let rhs = Simd::from_array([1, 0, 1, 1]);
+                let _ = lhs / rhs;
+            }
+
+            #[test]
+            #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+            fn remainder_operator_rejects_zero_in_power_of_two_vector() {
+                let lhs = Simd::<$ty, 4>::splat(1);
+                let rhs = Simd::from_array([1, 0, 1, 1]);
+                let _ = lhs % rhs;
+            }
         }
     };
 }
