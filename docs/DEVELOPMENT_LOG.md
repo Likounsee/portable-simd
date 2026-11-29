@@ -773,3 +773,11 @@ This is the change ledger for the `Likounsee/portable-simd` fork. It replaces a 
 - Extended the quality-check job to compile every `core_simd` integration test with AVX2, AVX-512F, AVX-512BW, AVX-512VL, and AVX-512VBMI enabled, in addition to the existing AVX-512 library check.
 - The test suite is compile-only in this job: no AVX-512 instructions are executed on a runner that may not support them. This checks test and cfg compatibility but is not a substitute for runtime validation on AVX-512 hardware.
 - Updated the #28 issue audit to distinguish this new compile coverage from runtime correctness, feature dispatch, and full AVX-512 support.
+
+
+### 2026-11-29 — deepen f64x8 scatter-select regression coverage (#290)
+
+- Re-audited the existing reproducer and found it exercised only an all-enabled mask with every lane targeting the same element. That preserves the historical LLVM 14 shape but leaves masked-lane selection and per-lane address calculation under-tested.
+- Kept the original reproducer unchanged as a dedicated regression test, and added sparse alternating masks with distinct lane indices and values, offset destination slices, sentinel checks for every untouched element, and an all-disabled no-op case.
+- Extended the separate fat-LTO executable with the same sparse, offset, and disabled-mask scenarios. CI already builds it with fat LTO and one codegen unit, executes it on the x86-64 SSE2 baseline, and archives the generated assembly.
+- Updated the #290 inventory entry. This strengthens current-toolchain semantic/LTO evidence; it does not claim that the historical LLVM 14 compiler failure has been reproduced or fixed.
