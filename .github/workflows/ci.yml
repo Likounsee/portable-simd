@@ -37,6 +37,8 @@ jobs:
           persist-credentials: false
       - name: Run rustfmt
         run: cargo fmt --all -- --check
+      - name: Check documented target-feature baselines
+        run: bash scripts/check-target-features.sh
       - name: Run regression tests for every portable SIMD example
         run: |
           cargo test -p core_simd --examples

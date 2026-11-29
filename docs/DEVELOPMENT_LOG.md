@@ -919,3 +919,9 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The full CI quality gate now runs rustfmt separately over the standalone benchmark crate, not only the workspace members.
 - Its first pass identified formatting drift in the scatter LTO reproducer, mul_high shape list, f32x4 arithmetic probe, and slice load/store probe.
 - Applied the exact rustfmt output to those four files. No benchmark semantics or generated-code inputs were intentionally changed.
+
+## 2026-11-29 — Make architecture baseline assumptions executable (#12)
+
+- Added `scripts/check-target-features.sh` to inspect rustc's built-in target cfg for the standard x86-64, i586/i686, AArch64, ARMv7, and Thumbv7+NEON triples.
+- The script asserts the documented SSE/SSE2 and NEON baselines, including negative assertions for i586 and the non-NEON ARMv7 hard-float target.
+- Wired the check into the quality CI job and linked it from the beginner guide. This guards the documentation against future target-spec drift; it does not claim coverage of custom JSON targets or every architecture-specific feature combination.

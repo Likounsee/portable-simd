@@ -86,6 +86,12 @@ rustc --print cfg --target thumbv7neon-unknown-linux-gnueabihf
 rustc --print cfg --target aarch64-unknown-linux-gnu
 ```
 
+The baseline assumptions above are also checked by
+`bash scripts/check-target-features.sh`, which CI runs against the standard
+x86-64, i586/i686, AArch64, and 32-bit Arm target triples. This makes changes
+to rustc's built-in target specifications visible instead of relying only on
+documentation review.
+
 ### Selecting Additional Target Features
 
 If you want to enable support for a target feature within your build, generally you should use a [target-feature](https://rust-lang.github.io/packed_simd/perf-guide/target-feature/rustflags.html#target-feature) setting within your `RUSTFLAGS` setting.
