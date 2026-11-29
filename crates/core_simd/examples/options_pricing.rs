@@ -119,7 +119,11 @@ fn normal_cdf_scalar(x: f32) -> f32 {
     let polynomial = polynomial * t + CDF_B2;
     let polynomial = (polynomial * t + CDF_B1) * t;
     let tail = (-0.5 * magnitude * magnitude).exp() * INV_SQRT_2PI * polynomial;
-    if x < 0.0 { tail } else { 1.0 - tail }
+    if x < 0.0 {
+        tail
+    } else {
+        1.0 - tail
+    }
 }
 
 fn price_scalar(input: OptionInput) -> OptionPrice {
