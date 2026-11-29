@@ -291,15 +291,21 @@ fn xor_index_swizzles() {
     );
 }
 
-
 // Regression test for rust-lang/portable-simd#292: an unrelated const-generic
 // lane-count bound on the enclosing type must not make the fixed input width
 // of simd_swizzle! infer as the outer LANES parameter.
+// The standard library's LaneCount/SupportedLaneCount markers are not
+// publicly nameable from an integration test. Use a local const-generic marker
+// with the same shape so this regression still checks that an unrelated bound
+// on the enclosing impl does not leak into simd_swizzle!'s fixed input width.
+trait SupportedTestLaneCount {}
+impl SupportedTestLaneCount for [(); 4] {}
+
 struct SwizzleWithUnrelatedLaneBound<const LANES: usize>;
 
 impl<const LANES: usize> SwizzleWithUnrelatedLaneBound<LANES>
 where
-    core::simd::LaneCount<LANES>: core::simd::SupportedLaneCount,
+    [(); LANES]: SupportedTestLaneCount,
 {
     fn reorder(input: Simd<usize, 4>) -> Simd<usize, 4> {
         core_simd::simd::simd_swizzle!(input, [1, 3, 0, 2])
