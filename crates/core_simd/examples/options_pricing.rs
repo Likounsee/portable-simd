@@ -80,11 +80,16 @@ pub fn price_batch(inputs: &[OptionInput]) -> Vec<OptionPrice> {
         let chunk = &inputs[chunk_start..(chunk_start + 4).min(inputs.len())];
         for contract in chunk {
             assert!(
-                contract.spot > 0.0
+                contract.spot.is_finite()
+                    && contract.spot > 0.0
+                    && contract.strike.is_finite()
                     && contract.strike > 0.0
+                    && contract.rate.is_finite()
+                    && contract.maturity.is_finite()
                     && contract.maturity > 0.0
+                    && contract.volatility.is_finite()
                     && contract.volatility > 0.0,
-                "spot, strike, maturity, and volatility must be positive",
+                "spot, strike, rate, maturity, and volatility must be finite; spot, strike, maturity, and volatility must be positive",
             );
         }
 
@@ -208,6 +213,18 @@ mod tests {
         }])[0];
         assert!((price.call - 10.4506).abs() < 0.002);
         assert!((price.put - 5.5735).abs() < 0.002);
+    }
+
+    #[test]
+    #[should_panic(expected = "must be finite")]
+    fn rejects_non_finite_rate() {
+        price_batch(&[OptionInput {
+            spot: 100.0,
+            strike: 100.0,
+            rate: f32::INFINITY,
+            maturity: 1.0,
+            volatility: 0.2,
+        }]);
     }
 
     #[test]
