@@ -917,18 +917,61 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_div(self, second: Self) -> Self {
-                Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
-                    // SAFETY: The caller guarantees nonzero divisors and no MIN / -1 lanes.
-                    unsafe { core::intrinsics::unchecked_div(self.as_array()[lane], second.as_array()[lane]) }
-                }))
+                // The caller guarantees nonzero divisors and excludes signed MIN / -1.
+                // Use the SIMD intrinsic on backends whose integer vector division
+                // lowering supports this shape. AArch64 still needs its scalar
+                // fallback for non-power-of-two lane counts (see ops.rs).
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if N.is_power_of_two() {
+                        // SAFETY: the caller upholds the unchecked division contract.
+                        unsafe { core::intrinsics::simd::simd_div(self, second) }
+                    } else {
+                        Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                            // SAFETY: the caller guarantees valid scalar divisors.
+                            unsafe {
+                                core::intrinsics::unchecked_div(
+                                    self.as_array()[lane],
+                                    second.as_array()[lane],
+                                )
+                            }
+                        }))
+                    }
+                }
+                #[cfg(not(target_arch = "aarch64"))]
+                {
+                    // SAFETY: the caller upholds the unchecked division contract.
+                    unsafe { core::intrinsics::simd::simd_div(self, second) }
+                }
             }
 
             #[inline]
             unsafe fn unchecked_rem(self, second: Self) -> Self {
-                Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
-                    // SAFETY: The caller guarantees nonzero divisors and no MIN % -1 lanes.
-                    unsafe { core::intrinsics::unchecked_rem(self.as_array()[lane], second.as_array()[lane]) }
-                }))
+                // The caller guarantees nonzero divisors and excludes signed MIN % -1.
+                // Keep the AArch64 non-power-of-two scalar fallback: LLVM has
+                // historically failed to lower simd_rem for those vector shapes.
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if N.is_power_of_two() {
+                        // SAFETY: the caller upholds the unchecked remainder contract.
+                        unsafe { core::intrinsics::simd::simd_rem(self, second) }
+                    } else {
+                        Simd::<$ty, N>::from_array(core::array::from_fn(|lane| {
+                            // SAFETY: the caller guarantees valid scalar divisors.
+                            unsafe {
+                                core::intrinsics::unchecked_rem(
+                                    self.as_array()[lane],
+                                    second.as_array()[lane],
+                                )
+                            }
+                        }))
+                    }
+                }
+                #[cfg(not(target_arch = "aarch64"))]
+                {
+                    // SAFETY: the caller upholds the unchecked remainder contract.
+                    unsafe { core::intrinsics::simd::simd_rem(self, second) }
+                }
             }
 
             #[inline]
