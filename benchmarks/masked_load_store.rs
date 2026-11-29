@@ -269,7 +269,7 @@ fn run_unaligned_cases() {
         scalar_store(value, scalar_output, enabled);
         assert_eq!(simd_output, scalar_output);
 
-        println!("\\nsource/destination element offset={offset}");
+        println!("\nsource/destination element offset={offset}");
         measure("SIMD load_select (all)", || {
             black_box(simd_load_all(black_box(slice)));
         });

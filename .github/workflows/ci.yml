@@ -42,7 +42,7 @@ jobs:
         env:
           RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
-        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs
+        run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs
       - name: Build and inspect benchmarks through Cargo
         run: |
           # Compile the diagnostic programs as binaries in an external Cargo
@@ -86,6 +86,15 @@ jobs:
           # native wasm SIMD reference in the same optimized module.
           cp "$GITHUB_WORKSPACE/benchmarks/wasm_ascii_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/wasm-ascii.s,llvm-ir=/tmp/wasm-ascii.ll
+          # Measure repr(simd) size/alignment directly for the lane counts
+          # and element types from upstream issue #495. Run the native x86
+          # probe and compile the same exported layout constants for AArch64 and WASM.
+          cp "$GITHUB_WORKSPACE/benchmarks/simd_layout_codegen.rs" /tmp/core-simd-benchmark/src/bin/simd_layout_codegen.rs
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --bin simd_layout_codegen -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=link,asm=/tmp/simd-layout-x86_64.s,llvm-ir=/tmp/simd-layout-x86_64.ll
+          "$TARGET_DIR/release/simd_layout_codegen"
+          sed '/^fn main()/,$d' "$GITHUB_WORKSPACE/benchmarks/simd_layout_codegen.rs" > /tmp/core-simd-benchmark/src/lib.rs
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/simd-layout-aarch64.s,llvm-ir=/tmp/simd-layout-aarch64.ll
+          cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/simd-layout-wasm32.s,llvm-ir=/tmp/simd-layout-wasm32.ll
           # Reproduce issue #356 on the x86-64 SSE2 baseline and compare
           # safe vector-assert + slice-index codegen with unchecked indexing.
           # Inspect high-half multiply lowering at representative widths and lane counts.
@@ -163,6 +172,12 @@ jobs:
             /tmp/mul-high-avx2.ll
             /tmp/mul-high-aarch64.s
             /tmp/mul-high-aarch64.ll
+            /tmp/simd-layout-x86_64.s
+            /tmp/simd-layout-x86_64.ll
+            /tmp/simd-layout-aarch64.s
+            /tmp/simd-layout-aarch64.ll
+            /tmp/simd-layout-wasm32.s
+            /tmp/simd-layout-wasm32.ll
             /tmp/mask-ops-loongarch64-lsx.s
             /tmp/mask-ops-loongarch64-lsx.ll
             /tmp/integer-endian-codegen.s
