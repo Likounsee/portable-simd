@@ -563,6 +563,11 @@ jobs:
 
       matrix:
         target:
+          # Execute the 32-bit x86 baseline and SSE2-capable target under QEMU.
+          # i586 exercises the no-SSE baseline; i686 is the comparable 32-bit
+          # target, while x86_64 is covered by the native x86 test matrix.
+          - i586-unknown-linux-gnu
+          - i686-unknown-linux-gnu
           - armv7-unknown-linux-gnueabihf
           - thumbv7neon-unknown-linux-gnueabihf # includes neon by default
           - aarch64-unknown-linux-gnu           # includes neon by default
