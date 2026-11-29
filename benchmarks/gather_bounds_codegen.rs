@@ -9,7 +9,7 @@ use core_simd::simd::{Simd, cmp::SimdPartialOrd};
 /// A slice longer than the u32 index range contains every possible u32 index,
 /// so no narrowing conversion or vector comparison is needed in that case.
 #[inline(always)]
-fn all_indices_in_bounds(indices: Simd<u32, 8>, len: usize) -> bool {
+pub fn all_indices_in_bounds(indices: Simd<u32, 8>, len: usize) -> bool {
     len > u32::MAX as usize || indices.simd_lt(Simd::splat(len as u32)).all()
 }
 

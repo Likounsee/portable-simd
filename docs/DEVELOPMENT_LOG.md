@@ -818,3 +818,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Added tests for the exact `u32::MAX` slice-length boundary without allocating a multi-gigabyte slice: index `u32::MAX - 1` is valid, while index `u32::MAX` is not.
 - Added a 64-bit-only test proving that a slice length of `u32::MAX + 1` contains every possible u32 index and can safely take the fast path.
 - These tests prevent the previous `>=` versus `>` off-by-one from silently returning. They are committed, but current-head CI is still queued.
+
+- The helper is public within the benchmark module so the integration test can exercise the boundary predicate directly; it remains benchmark-only and is not part of the library API.
