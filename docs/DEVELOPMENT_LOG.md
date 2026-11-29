@@ -820,3 +820,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - These tests prevent the previous `>=` versus `>` off-by-one from silently returning. They are committed, but current-head CI is still queued.
 
 - The helper is public within the benchmark module so the integration test can exercise the boundary predicate directly; it remains benchmark-only and is not part of the library API.
+
+
+## 2026-11-29 — Deepen #481 unchecked shift validation
+
+- Extended every signed and unsigned unchecked-shift lane-shape test with 32 deterministic randomized batches of full-width operand bit patterns and independently generated valid per-lane shift counts.
+- Each SIMD result is compared against the corresponding scalar `unchecked_shl` / `unchecked_shr` operation, including arithmetic right shifts for negative signed values and logical right shifts for unsigned values.
+- Added explicit 64-bit `isize` and `usize` tests with shift counts above 2^32, confirming that the implementation first converts each count to `u32` exactly as documented.
+- These tests complement the existing unchecked division/remainder randomized coverage and cross-target codegen probes. CI validation remains queued.

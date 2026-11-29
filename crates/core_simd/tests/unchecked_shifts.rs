@@ -31,6 +31,74 @@ macro_rules! signed_shift_tests {
                     });
                     assert_eq!(left.to_array(), expected_left);
                     assert_eq!(right.to_array(), expected_right);
+
+                    // Random full-width values exercise logical shifts and
+                    // arbitrary valid per-lane counts.
+                    let mut state = 0xd1b5_4a32_d192_ed03_u128;
+                    for _ in 0..32 {
+                        let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            state as $ty
+                        });
+                        let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            (state as u32 % <$ty>::BITS) as $ty
+                        });
+                        let random_value = Simd::<$ty, LANES>::from_array(random_lhs);
+                        let random_amount = Simd::<$ty, LANES>::from_array(random_rhs);
+                        // SAFETY: every generated shift amount is less than the lane width.
+                        let random_left = unsafe { random_value.unchecked_shl(random_amount) };
+                        // SAFETY: every generated shift amount is less than the lane width.
+                        let random_right = unsafe { random_value.unchecked_shr(random_amount) };
+                        let expected_left = core::array::from_fn(|lane| {
+                            // SAFETY: generated shift amounts are in range.
+                            unsafe { random_lhs[lane].unchecked_shl(random_rhs[lane] as u32) }
+                        });
+                        let expected_right = core::array::from_fn(|lane| {
+                            // SAFETY: generated shift amounts are in range.
+                            unsafe { random_lhs[lane].unchecked_shr(random_rhs[lane] as u32) }
+                        });
+                        assert_eq!(random_left.to_array(), expected_left);
+                        assert_eq!(random_right.to_array(), expected_right);
+                    }
+
+                    // Random full-width values exercise the bit-level behavior
+                    // independently of the small hand-picked shift operands.
+                    let mut state = 0x9e37_79b9_7f4a_7c15_u128;
+                    for _ in 0..32 {
+                        let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            state as $ty
+                        });
+                        let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            state = state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            (state as u32 % <$ty>::BITS) as $ty
+                        });
+                        let random_value = Simd::<$ty, LANES>::from_array(random_lhs);
+                        let random_amount = Simd::<$ty, LANES>::from_array(random_rhs);
+                        // SAFETY: every generated shift amount is less than the lane width.
+                        let random_left = unsafe { random_value.unchecked_shl(random_amount) };
+                        // SAFETY: every generated shift amount is less than the lane width.
+                        let random_right = unsafe { random_value.unchecked_shr(random_amount) };
+                        let expected_left = core::array::from_fn(|lane| {
+                            // SAFETY: generated shift amounts are in range.
+                            unsafe { random_lhs[lane].unchecked_shl(random_rhs[lane] as u32) }
+                        });
+                        let expected_right = core::array::from_fn(|lane| {
+                            // SAFETY: generated shift amounts are in range.
+                            unsafe { random_lhs[lane].unchecked_shr(random_rhs[lane] as u32) }
+                        });
+                        assert_eq!(random_left.to_array(), expected_left);
+                        assert_eq!(random_right.to_array(), expected_right);
+                    }
                 }
 
                 fn unchecked_shifts_at_max_valid_count<const LANES: usize>() {
@@ -140,6 +208,46 @@ fn unsigned_unchecked_shifts_use_u32_converted_counts() {
     let left = unsafe { value.unchecked_shl(amount) };
     // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4,
     // all of which are less than the 64-bit lane width.
+    let right = unsafe { value.unchecked_shr(amount) };
+
+    assert_eq!(left.to_array(), [2, 8, 24, 64]);
+    assert_eq!(right.to_array(), [0, 0, 0, 0]);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn signed_pointer_width_unchecked_shifts_use_u32_converted_counts() {
+    let value = Simd::from_array([1_isize, -2, 3, 4]);
+    let amount = Simd::from_array([
+        (1_isize << 32) + 1,
+        (1_isize << 32) + 2,
+        (1_isize << 32) + 3,
+        (1_isize << 32) + 4,
+    ]);
+
+    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
+    let left = unsafe { value.unchecked_shl(amount) };
+    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
+    let right = unsafe { value.unchecked_shr(amount) };
+
+    assert_eq!(left.to_array(), [2, -8, 24, 64]);
+    assert_eq!(right.to_array(), [0, -1, 0, 0]);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn unsigned_pointer_width_unchecked_shifts_use_u32_converted_counts() {
+    let value = Simd::from_array([1_usize, 2, 3, 4]);
+    let amount = Simd::from_array([
+        (1_usize << 32) + 1,
+        (1_usize << 32) + 2,
+        (1_usize << 32) + 3,
+        (1_usize << 32) + 4,
+    ]);
+
+    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
+    let left = unsafe { value.unchecked_shl(amount) };
+    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
     let right = unsafe { value.unchecked_shr(amount) };
 
     assert_eq!(left.to_array(), [2, 8, 24, 64]);
