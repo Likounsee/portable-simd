@@ -549,3 +549,124 @@ unsigned_overflowing_mul_boundary_matrix!(u16_overflow_matrix, u16);
 unsigned_overflowing_mul_boundary_matrix!(u32_overflow_matrix, u32);
 unsigned_overflowing_mul_boundary_matrix!(u64_overflow_matrix, u64);
 unsigned_overflowing_mul_boundary_matrix!(usize_overflow_matrix, usize);
+
+// Explicit large-lane regression shapes from issue #440. These cover the
+// 47/56/64-lane u16 case and the 32/64-lane widened u32 and 64-lane u64 paths.
+macro_rules! signed_large_lane_mul_high_test {
+    ($name:ident, $ty:ty, $wide:ty, $lanes:literal) => {
+        #[test]
+        fn $name() {
+            const LANES: usize = $lanes;
+            const BOUNDARIES: [$ty; 8] = [
+                <$ty>::MIN, <$ty>::MIN + 1, -2, -1, 0, 1, <$ty>::MAX - 1, <$ty>::MAX,
+            ];
+            let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+            for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
+                });
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                    BOUNDARIES[(base + lane * 3) % BOUNDARIES.len()]
+                });
+                let actual = Simd::<$ty, LANES>::from_array(lhs)
+                    .mul_high(Simd::from_array(rhs))
+                    .to_array();
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    (((lhs[lane] as $wide) * (rhs[lane] as $wide)) >> <$ty>::BITS) as $ty
+                });
+                assert_eq!(actual, expected, "LANES={LANES}, boundary base={base}");
+
+                let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                    state = state.wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407);
+                    state as $ty
+                });
+                let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                    state = state.wrapping_mul(2_862_933_555_777_941_757)
+                        .wrapping_add(3_037_000_493);
+                    state as $ty
+                });
+                let actual = Simd::<$ty, LANES>::from_array(random_lhs)
+                    .mul_high(Simd::from_array(random_rhs))
+                    .to_array();
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide))
+                        >> <$ty>::BITS) as $ty
+                });
+                assert_eq!(actual, expected, "LANES={LANES}, randomized");
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_large_lane_mul_high_test {
+    ($name:ident, $ty:ty, $wide:ty, $lanes:literal) => {
+        #[test]
+        fn $name() {
+            const LANES: usize = $lanes;
+            const BOUNDARIES: [$ty; 8] = [
+                0, 1, 2, <$ty>::MAX / 2, <$ty>::MAX / 2 + 1,
+                <$ty>::MAX - 1, <$ty>::MAX - 2, <$ty>::MAX,
+            ];
+            let mut state = 0xd1b5_4a32_d192_ed03_u64;
+            for base in 0..(BOUNDARIES.len() * BOUNDARIES.len()) {
+                let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                    BOUNDARIES[(base + lane) % BOUNDARIES.len()]
+                });
+                let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                    BOUNDARIES[(base + lane * 3) % BOUNDARIES.len()]
+                });
+                let actual = Simd::<$ty, LANES>::from_array(lhs)
+                    .mul_high(Simd::from_array(rhs))
+                    .to_array();
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    (((lhs[lane] as $wide) * (rhs[lane] as $wide)) >> <$ty>::BITS) as $ty
+                });
+                assert_eq!(actual, expected, "LANES={LANES}, boundary base={base}");
+
+                let random_lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                    state = state.wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407);
+                    state as $ty
+                });
+                let random_rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                    state = state.wrapping_mul(2_862_933_555_777_941_757)
+                        .wrapping_add(3_037_000_493);
+                    state as $ty
+                });
+                let actual = Simd::<$ty, LANES>::from_array(random_lhs)
+                    .mul_high(Simd::from_array(random_rhs))
+                    .to_array();
+                let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                    (((random_lhs[lane] as $wide) * (random_rhs[lane] as $wide))
+                        >> <$ty>::BITS) as $ty
+                });
+                assert_eq!(actual, expected, "LANES={LANES}, randomized");
+            }
+        }
+    };
+}
+
+mod issue_440_large_lane_shapes {
+    use super::*;
+
+    signed_large_lane_mul_high_test!(i16x47_release_regression, i16, i32, 47);
+    signed_large_lane_mul_high_test!(i16x56_release_regression, i16, i32, 56);
+    signed_large_lane_mul_high_test!(i16x64_release_regression, i16, i32, 64);
+    unsigned_large_lane_mul_high_test!(u16x47_release_regression, u16, u32, 47);
+    unsigned_large_lane_mul_high_test!(u16x56_release_regression, u16, u32, 56);
+    unsigned_large_lane_mul_high_test!(u16x64_release_regression, u16, u32, 64);
+
+    signed_large_lane_mul_high_test!(i32x32_release_regression, i32, i64, 32);
+    signed_large_lane_mul_high_test!(i32x64_release_regression, i32, i64, 64);
+    unsigned_large_lane_mul_high_test!(u32x32_release_regression, u32, u64, 32);
+    unsigned_large_lane_mul_high_test!(u32x64_release_regression, u32, u64, 64);
+
+    signed_large_lane_mul_high_test!(i64x16_release_regression, i64, i128, 16);
+    signed_large_lane_mul_high_test!(i64x32_release_regression, i64, i128, 32);
+    signed_large_lane_mul_high_test!(i64x64_release_regression, i64, i128, 64);
+    unsigned_large_lane_mul_high_test!(u64x16_release_regression, u64, u128, 16);
+    unsigned_large_lane_mul_high_test!(u64x32_release_regression, u64, u128, 32);
+    unsigned_large_lane_mul_high_test!(u64x64_release_regression, u64, u128, 64);
+}
+
