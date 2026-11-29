@@ -139,7 +139,9 @@ jobs:
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$DIVREM_AVX2_TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+avx2 --emit=asm=/tmp/unchecked-divrem-avx2.s,llvm-ir=/tmp/unchecked-divrem-avx2.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/unchecked-divrem-aarch64.s,llvm-ir=/tmp/unchecked-divrem-aarch64.ll
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/unchecked-divrem-wasm32.s,llvm-ir=/tmp/unchecked-divrem-wasm32.ll
-          cp "$GITHUB_WORKSPACE/benchmarks/gather_bounds_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
+          # This source is also included as a module by the integration test, so
+          # keep crate-level feature gates in the generated benchmark crate root.
+          { echo '#![feature(portable_simd)]'; cat "$GITHUB_WORKSPACE/benchmarks/gather_bounds_codegen.rs"; } > /tmp/core-simd-benchmark/src/lib.rs
           cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --release --lib -- -C target-cpu=x86-64 -C target-feature=+sse2 --emit=asm=/tmp/gather-bounds.s,llvm-ir=/tmp/gather-bounds.ll
           # The issue is about LLVM eliminating checks after a vector-wide
           # assertion, so compare the same safe/unchecked kernels on independent

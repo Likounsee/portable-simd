@@ -1,5 +1,3 @@
-#![feature(portable_simd)]
-
 use core_simd::simd::{Simd, cmp::SimdPartialOrd};
 
 /// Reproduces upstream issue #356's vector-wide bounds assertion followed by

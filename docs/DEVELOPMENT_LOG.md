@@ -857,3 +857,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The nested projection test passes a side-effecting pointer-producing expression into `simd_field_ptr!` and asserts it is evaluated exactly once, guarding the macro's single-evaluation contract.
 - Expanded generic const/mut pointer arithmetic boundary checks to u64 and u128 pointees, for both odd (3) and power-of-two (8) lane counts. This checks element-size scaling for 8- and 16-byte pointees, not only u8/u32.
 - Enum-variant matching remains a separate API/design problem; this batch strengthens the struct-pointer half of #459 without claiming to solve enum layout/discriminant semantics.
+
+
+## 2026-11-29 — Fix #356 benchmark module feature-gate placement
+
+- The next AArch64 CI run exposed a crate-layout error: `gather_bounds_codegen.rs` was imported as an integration-test module while also declaring `#![feature(portable_simd)]`, an inner attribute that is only legal at a crate root.
+- Removed the crate-level feature attribute from the reusable benchmark source. Its integration-test parent already enables `portable_simd`; the standalone cross-target benchmark build now prepends the feature attribute when generating its own `lib.rs`.
+- This preserves both uses of the same kernel source without suppressing the compiler diagnostic or duplicating the probe implementation.
+- The scatter mask type correction compiled past its former failure on the AArch64 macOS job; the job then stopped at this independent #356 issue. The corrected head still needs a fresh CI run.
