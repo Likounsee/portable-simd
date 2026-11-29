@@ -15,25 +15,32 @@ macro_rules! float_portability_tests {
                     // Exercise IEEE-754 classes without performing arithmetic on NaNs.
                     // This keeps the test meaningful on targets that canonicalize NaNs
                     // during arithmetic (notably WebAssembly).
-                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 16 {
+                    let bits: [$bits; LANES] = core::array::from_fn(|lane| match lane % 20 {
                         0 => 0,
                         1 => $sign_mask,
                         2 => 1,
                         3 => $sign_mask | 1,
-                        4 => $min_normal,
-                        5 => $sign_mask | $min_normal,
-                        6 => $exp_mask - 1,
-                        7 => $sign_mask | ($exp_mask - 1),
-                        8 => $exp_mask,
-                        9 => $sign_mask | $exp_mask,
-                        // Exercise both quiet/signaling NaN encodings, both signs,
-                        // and payloads with and without a low-order payload bit.
-                        10 => $exp_mask | 1,
-                        11 => $sign_mask | $exp_mask | 1,
-                        12 => $exp_mask | ($min_normal >> 1),
-                        13 => $sign_mask | $exp_mask | ($min_normal >> 1),
-                        14 => $exp_mask | ($min_normal >> 1) | 1,
-                        _ => $sign_mask | $exp_mask | ($min_normal >> 1) | 1,
+                        // Include the largest subnormal as well as the smallest;
+                        // these values sit immediately on either side of the
+                        // subnormal/normal classification boundary.
+                        4 => $min_normal - 1,
+                        5 => $sign_mask | ($min_normal - 1),
+                        6 => $min_normal,
+                        7 => $sign_mask | $min_normal,
+                        8 => $exp_mask - 1,
+                        9 => $sign_mask | ($exp_mask - 1),
+                        10 => $exp_mask,
+                        11 => $sign_mask | $exp_mask,
+                        // Exercise quiet/signaling NaN encodings, both signs,
+                        // and low-order as well as maximal fraction payloads.
+                        12 => $exp_mask | 1,
+                        13 => $sign_mask | $exp_mask | 1,
+                        14 => $exp_mask | ($min_normal >> 1),
+                        15 => $sign_mask | $exp_mask | ($min_normal >> 1),
+                        16 => $exp_mask | ($min_normal >> 1) | 1,
+                        17 => $sign_mask | $exp_mask | ($min_normal >> 1) | 1,
+                        18 => $exp_mask | ($min_normal - 1),
+                        _ => $sign_mask | $exp_mask | ($min_normal - 1),
                     });
                     let values = Simd::<$float, LANES>::from_bits(Simd::from_array(bits));
                     let scalars = bits.map(<$float>::from_bits);
@@ -106,13 +113,15 @@ macro_rules! float_portability_tests {
                     // Test every NaN encoding independently so even one-lane
                     // vectors exercise signaling/quiet NaNs, both signs, and
                     // payload variations (rather than relying on lane count).
-                    let nan_patterns: [$bits; 6] = [
+                    let nan_patterns: [$bits; 8] = [
                         $exp_mask | 1,
                         $sign_mask | $exp_mask | 1,
                         $exp_mask | ($min_normal >> 1),
                         $sign_mask | $exp_mask | ($min_normal >> 1),
                         $exp_mask | ($min_normal >> 1) | 1,
                         $sign_mask | $exp_mask | ($min_normal >> 1) | 1,
+                        $exp_mask | ($min_normal - 1),
+                        $sign_mask | $exp_mask | ($min_normal - 1),
                     ];
                     for nan_bits in nan_patterns {
                         let nan = Simd::<$float, LANES>::splat(<$float>::from_bits(nan_bits));
