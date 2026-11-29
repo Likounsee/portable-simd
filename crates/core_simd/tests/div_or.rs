@@ -736,11 +736,11 @@ mod aarch64_operator_divrem {
     unsigned_operator_tests!(unsigned_usize, usize);
 }
 
-// Exercise the raw remainder operator with a signed-MIN divisor on AArch64.
-// The safe rem_or tests above cover this case, but the operator has its own
-// lowering guard and must be checked independently for non-power-of-two shapes.
+// Exercise raw division and remainder operators with signed-MIN divisors on
+// AArch64. The safe-wrapper tests cover this case too, but the operators have
+// their own lowering paths and must be checked for non-power-of-two shapes.
 #[cfg(target_arch = "aarch64")]
-macro_rules! signed_minimum_remainder_operator_tests {
+macro_rules! signed_minimum_divisor_operator_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
             use super::*;
