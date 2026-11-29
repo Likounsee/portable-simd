@@ -129,6 +129,32 @@ macro_rules! common_tests {
                 });
                 assert_eq!(actual, expected);
             }
+
+            fn project_packed_field_address_without_dereference<const LANES: usize>() {
+                #[repr(C, packed)]
+                struct PackedRecord {
+                    tag: u8,
+                    value: u32,
+                }
+
+                let records = core::array::from_fn::<_, LANES, _>(|lane| PackedRecord {
+                    tag: lane as u8,
+                    value: lane as u32 + 10,
+                });
+                let pointers = Simd::<*$constness PackedRecord, LANES>::from_array(
+                    core::array::from_fn(|lane| core::ptr::addr_of!(records[lane])),
+                );
+                let fields: Simd<*$constness u32, LANES> =
+                    simd_field_ptr!(pointers, PackedRecord, value);
+                let base_addresses = pointers.addr().to_array();
+                let actual = fields.addr().to_array();
+                let offset = core::mem::offset_of!(PackedRecord, value);
+                let expected =
+                    core::array::from_fn(|lane| base_addresses[lane] + offset);
+
+                // Do not dereference: repr(C, packed) permits an unaligned field.
+                assert_eq!(actual, expected);
+            }
         }
     }
 }
