@@ -161,3 +161,83 @@ float_portability_tests!(
     0x7ff0_0000_0000_0000,
     0x0010_0000_0000_0000,
 );
+
+
+// f16 has only 65,536 bit patterns, so portability-sensitive classification
+// and sign operations can be checked exhaustively instead of sampling edge
+// cases. Run the same sweep for every supported SIMD lane count.
+#[cfg(target_has_reliable_f16_math)]
+mod exhaustive_f16_patterns {
+    use super::*;
+
+    test_helpers::test_lanes! {
+        fn every_f16_encoding_matches_ieee_bit_semantics<const LANES: usize>() {
+            let mut base = 0_u32;
+            while base <= u16::MAX as u32 {
+                let bits: [u16; LANES] = core::array::from_fn(|lane| {
+                    let value = base + lane as u32;
+                    if value <= u16::MAX as u32 {
+                        value as u16
+                    } else {
+                        0
+                    }
+                });
+                let values = Simd::<f16, LANES>::from_bits(Simd::from_array(bits));
+
+                let expected_nan = bits.map(|value| {
+                    value & 0x7c00 == 0x7c00 && value & 0x03ff != 0
+                });
+                let expected_infinite = bits.map(|value| value & 0x7fff == 0x7c00);
+                let expected_finite = bits.map(|value| value & 0x7c00 != 0x7c00);
+                let expected_normal = bits.map(|value| {
+                    let exponent = value & 0x7c00;
+                    exponent != 0 && exponent != 0x7c00
+                });
+                let expected_subnormal =
+                    bits.map(|value| value & 0x7fff != 0 && value & 0x7c00 == 0);
+                let expected_nonzero = bits.map(|value| value & 0x7fff != 0);
+                let expected_negative = bits.map(|value| value & 0x8000 != 0);
+
+                assert_eq!(values.is_nan().to_array(), expected_nan);
+                assert_eq!(values.is_infinite().to_array(), expected_infinite);
+                assert_eq!(values.is_finite().to_array(), expected_finite);
+                assert_eq!(values.is_normal().to_array(), expected_normal);
+                assert_eq!(values.is_subnormal().to_array(), expected_subnormal);
+                assert_eq!(values.to_mask().to_array(), expected_nonzero);
+                assert_eq!(values.is_sign_negative().to_array(), expected_negative);
+                assert_eq!(
+                    values.is_sign_positive().to_array(),
+                    expected_negative.map(|negative| !negative),
+                );
+
+                let abs_bits = values.abs().to_bits().to_array();
+                for lane in 0..LANES {
+                    if expected_nan[lane] {
+                        assert!(f16::from_bits(abs_bits[lane]).is_nan());
+                        assert_eq!(abs_bits[lane] & 0x8000, 0);
+                    } else {
+                        assert_eq!(abs_bits[lane], bits[lane] & 0x7fff);
+                    }
+                }
+
+                let sign_bits: [u16; LANES] =
+                    core::array::from_fn(|lane| if lane % 2 == 0 { 0 } else { 0x8000 });
+                let signs = Simd::<f16, LANES>::from_bits(Simd::from_array(sign_bits));
+                let copied_bits = values.copysign(signs).to_bits().to_array();
+                for lane in 0..LANES {
+                    if expected_nan[lane] {
+                        assert!(f16::from_bits(copied_bits[lane]).is_nan());
+                    } else {
+                        assert_eq!(
+                            copied_bits[lane],
+                            (bits[lane] & 0x7fff) | sign_bits[lane],
+                        );
+                    }
+                    assert_eq!(copied_bits[lane] & 0x8000, sign_bits[lane]);
+                }
+
+                base += LANES as u32;
+            }
+        }
+    }
+}
