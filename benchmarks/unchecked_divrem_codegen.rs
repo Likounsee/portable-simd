@@ -50,3 +50,10 @@ divrem_probe!(unchecked_div_i32x8, unchecked_rem_i32x8, i32, 8);
 divrem_probe!(unchecked_div_u32x8, unchecked_rem_u32x8, u32, 8);
 divrem_probe!(unchecked_div_i64x4, unchecked_rem_i64x4, i64, 4);
 divrem_probe!(unchecked_div_u64x4, unchecked_rem_u64x4, u64, 4);
+
+// Odd lane counts exercise the AArch64 scalar fallback as well as the
+// non-AArch64 SIMD lowering for the same logical vector shapes.
+divrem_probe!(unchecked_div_i32x3, unchecked_rem_i32x3, i32, 3);
+divrem_probe!(unchecked_div_u32x3, unchecked_rem_u32x3, u32, 3);
+divrem_probe!(unchecked_div_i32x5, unchecked_rem_i32x5, i32, 5);
+divrem_probe!(unchecked_div_u32x5, unchecked_rem_u32x5, u32, 5);
