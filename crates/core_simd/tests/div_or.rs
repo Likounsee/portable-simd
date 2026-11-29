@@ -790,37 +790,43 @@ mod aarch64_signed_minimum_remainder_operator {
 }
 
 #[cfg(target_arch = "aarch64")]
-#[test]
-#[should_panic(expected = "attempt to divide by zero")]
-fn non_power_of_two_signed_division_operator_rejects_zero() {
-    let lhs = Simd::<i8, 3>::splat(1);
-    let rhs = Simd::from_array([1, 0, 1]);
-    let _ = lhs / rhs;
+macro_rules! zero_divisor_operator_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            #[test]
+            #[should_panic(expected = "attempt to divide by zero")]
+            fn division_operator_rejects_zero() {
+                let lhs = Simd::<$ty, 3>::splat(1);
+                let rhs = Simd::from_array([1, 0, 1]);
+                let _ = lhs / rhs;
+            }
+
+            #[test]
+            #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
+            fn remainder_operator_rejects_zero() {
+                let lhs = Simd::<$ty, 3>::splat(1);
+                let rhs = Simd::from_array([1, 0, 1]);
+                let _ = lhs % rhs;
+            }
+        }
+    };
 }
 
 #[cfg(target_arch = "aarch64")]
-#[test]
-#[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
-fn non_power_of_two_signed_remainder_operator_rejects_zero() {
-    let lhs = Simd::<i8, 3>::splat(1);
-    let rhs = Simd::from_array([1, 0, 1]);
-    let _ = lhs % rhs;
-}
+mod aarch64_zero_divisor_operators {
+    use super::*;
 
-#[cfg(target_arch = "aarch64")]
-#[test]
-#[should_panic(expected = "attempt to divide by zero")]
-fn non_power_of_two_unsigned_division_operator_rejects_zero() {
-    let lhs = Simd::<u8, 3>::splat(1);
-    let rhs = Simd::from_array([1, 0, 1]);
-    let _ = lhs / rhs;
-}
+    zero_divisor_operator_tests!(signed_i8, i8);
+    zero_divisor_operator_tests!(signed_i16, i16);
+    zero_divisor_operator_tests!(signed_i32, i32);
+    zero_divisor_operator_tests!(signed_i64, i64);
+    zero_divisor_operator_tests!(signed_isize, isize);
 
-#[cfg(target_arch = "aarch64")]
-#[test]
-#[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
-fn non_power_of_two_unsigned_remainder_operator_rejects_zero() {
-    let lhs = Simd::<u8, 3>::splat(1);
-    let rhs = Simd::from_array([1, 0, 1]);
-    let _ = lhs % rhs;
+    zero_divisor_operator_tests!(unsigned_u8, u8);
+    zero_divisor_operator_tests!(unsigned_u16, u16);
+    zero_divisor_operator_tests!(unsigned_u32, u32);
+    zero_divisor_operator_tests!(unsigned_u64, u64);
+    zero_divisor_operator_tests!(unsigned_usize, usize);
 }
