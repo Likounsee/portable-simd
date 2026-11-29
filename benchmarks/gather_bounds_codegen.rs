@@ -23,9 +23,10 @@ pub fn increment_with_vector_bounds_check(indices: Simd<u32, 8>, values: &mut [u
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn increment_with_scalar_bounds_check(indices: Simd<u32, 8>, values: &mut [u32]) {
-    for &index in indices.as_array() {
-        values[index as usize] += 1;
-    }
+    indices
+        .as_array()
+        .iter()
+        .for_each(|index| values[*index as usize] += 1);
 }
 
 /// Unsafe reference path for comparing the cost of the safe indexing checks.
