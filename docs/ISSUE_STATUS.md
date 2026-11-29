@@ -1,7 +1,7 @@
 # Portable SIMD issue status
 
 > Audit date: 2026-11-29  
-> Code audited: `Likounsee/portable-simd` on `main` (source and regression coverage re-audited through 2026-11-29; ARMv7 classification oracle corrected after release CI exposed scalar flush-to-zero behavior).  
+> Code audited: `Likounsee/portable-simd` on `main` (source, regression coverage, open PR diffs, and available GitHub Actions results reviewed through 2026-11-29; ARMv7 classification oracle corrected after release CI exposed scalar flush-to-zero behavior).  
 > Issue source: open issues in `rust-lang/portable-simd` (91 issues returned by the GitHub issues API, excluding pull requests).  
 >
 > This is a **fork implementation audit**, not a claim that upstream issues have been closed. An upstream issue can remain open while the corresponding implementation already exists here. “Done” means the relevant API/implementation is present in this fork; it does not imply upstream acceptance or a passing CI run for every target.
@@ -16,9 +16,9 @@
 
 ## Executive summary
 
-The fork already contains substantial work beyond the old upstream issue checklists: integer overflowing/saturating/wrapping operations, rotations, `to_mask`, `mul_high`, generic aliases, `gather_unchecked`, signed i32 gather, transpose, concat/split, dynamic byte swizzling, compress/expand, masked memory operations, pairwise reductions, float bit operations, and algebraic float operations.
+The fork already contains substantial work beyond the old upstream issue checklists: integer overflowing/saturating/wrapping operations, rotations, `to_mask`, `mul_high`, generic aliases, `gather_unchecked`, signed i32 gather, transpose, concat/split, dynamic byte swizzling, compress/expand, masked memory operations, pairwise reductions, float bit operations, and algebraic float operations. The 91-issue inventory currently classifies 29 as DONE in the fork (31.9%), 24 as PARTIAL, 11 as API proposals, 16 as external/compiler-blocked, 10 as requiring investigation, and one as other.
 
-The clearest already-addressed issue threads are **#537, #505, #481, #475, #479, #447, #440 (API/algorithm; codegen evidence pending), #329, #306, #277, #240, #235, #211 and #202**. Several other threads are only partly covered or are fundamentally compiler/codegen issues.
+The clearest already-addressed issue threads are **#537, #505, #481, #475, #479, #447, #329, #320, #306, #277, #240, #235, #211, #202, #106, #68 and #14**. #440 is deliberately back to PARTIAL: Release-only large-lane miscompilations were found and a fix is under review in PR #24. #459, #427 and #110 also have substantial open PR work, but their validation is not yet complete. Several other threads are only partly covered or are fundamentally compiler/codegen issues.
 
 ## Full open-issue inventory
 
