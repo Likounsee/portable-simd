@@ -714,3 +714,94 @@ mod issue_440_large_lane_shapes {
     unsigned_large_lane_mul_high_test!(usizex64_release_regression, usize, u128, 64);
 }
 
+
+
+// Repeat the wide-lane randomized checks across many independent operand sets.
+// This deliberately stresses the eight-lane chunk loop's partial tails (including
+// 47 and 56 lanes) instead of relying on one deterministic vector per shape.
+mod wide_chunk_stress {
+    use super::*;
+
+    macro_rules! unsigned_stress {
+        ($module:ident, $ty:ty) => {
+            mod $module {
+                use super::*;
+
+                test_helpers::test_lanes! {
+                    fn randomized_chunk_tails_match_u128<const LANES: usize>() {
+                        let mut lhs_state = 0x243f_6a88_85a3_08d3_u128;
+                        let mut rhs_state = 0x1319_8a2e_0370_7344_u128;
+
+                        for _ in 0..64 {
+                            let lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                                lhs_state = lhs_state
+                                    .wrapping_mul(0x9e37_79b9_7f4a_7c15_6a09_e667_f3bc_c909)
+                                    .wrapping_add(0xda3e_39cb_94b9_5bdb_9e37_79b9_7f4a_7c15);
+                                lhs_state as $ty
+                            });
+                            let rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                                rhs_state = rhs_state
+                                    .wrapping_mul(0xd134_2543_de82_ef95_a409_3822_299f_31d0)
+                                    .wrapping_add(0x94d0_49bb_1331_11eb_8538_ec5a_2e1b_2139);
+                                rhs_state as $ty
+                            });
+
+                            let actual = Simd::<$ty, LANES>::from_array(lhs)
+                                .mul_high(Simd::from_array(rhs))
+                                .to_array();
+                            let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                                (((lhs[lane] as u128) * (rhs[lane] as u128)) >> <$ty>::BITS)
+                                    as $ty
+                            });
+                            assert_eq!(actual, expected, "LANES={LANES}");
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    macro_rules! signed_stress {
+        ($module:ident, $ty:ty) => {
+            mod $module {
+                use super::*;
+
+                test_helpers::test_lanes! {
+                    fn randomized_chunk_tails_match_i128<const LANES: usize>() {
+                        let mut lhs_state = 0x243f_6a88_85a3_08d3_u128;
+                        let mut rhs_state = 0x1319_8a2e_0370_7344_u128;
+
+                        for _ in 0..64 {
+                            let lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                                lhs_state = lhs_state
+                                    .wrapping_mul(0x9e37_79b9_7f4a_7c15_6a09_e667_f3bc_c909)
+                                    .wrapping_add(0xda3e_39cb_94b9_5bdb_9e37_79b9_7f4a_7c15);
+                                lhs_state as $ty
+                            });
+                            let rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                                rhs_state = rhs_state
+                                    .wrapping_mul(0xd134_2543_de82_ef95_a409_3822_299f_31d0)
+                                    .wrapping_add(0x94d0_49bb_1331_11eb_8538_ec5a_2e1b_2139);
+                                rhs_state as $ty
+                            });
+
+                            let actual = Simd::<$ty, LANES>::from_array(lhs)
+                                .mul_high(Simd::from_array(rhs))
+                                .to_array();
+                            let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                                (((lhs[lane] as i128) * (rhs[lane] as i128)) >> <$ty>::BITS)
+                                    as $ty
+                            });
+                            assert_eq!(actual, expected, "LANES={LANES}");
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    unsigned_stress!(u64_cases, u64);
+    signed_stress!(i64_cases, i64);
+    unsigned_stress!(usize_cases, usize);
+    signed_stress!(isize_cases, isize);
+}
