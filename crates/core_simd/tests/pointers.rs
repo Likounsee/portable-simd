@@ -131,6 +131,7 @@ macro_rules! common_tests {
             }
 
             fn project_packed_field_address_without_dereference<const LANES: usize>() {
+                #[allow(dead_code)]
                 #[repr(C, packed)]
                 struct PackedRecord {
                     tag: u8,
