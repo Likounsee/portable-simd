@@ -89,8 +89,7 @@ pub fn fannkuch_redux(n: usize) -> (i32, i32) {
             }
         }
 
-        let mut vectors: [Simd<u8, LANES>; MAX_N] =
-            core::array::from_fn(|_| Simd::splat(0));
+        let mut vectors: [Simd<u8, LANES>; MAX_N] = core::array::from_fn(|_| Simd::splat(0));
         for position in 0..n {
             vectors[position] = Simd::from_array(batch[position]);
         }
