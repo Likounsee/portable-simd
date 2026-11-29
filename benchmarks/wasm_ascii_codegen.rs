@@ -1,6 +1,6 @@
 #![feature(portable_simd)]
 
-use core_simd::simd::{Simd, cmp::SimdPartialEq};
+use core_simd::simd::{cmp::SimdPartialEq, Simd};
 
 /// Reproduces the 32-byte ASCII classification from upstream issue #320.
 #[inline(never)]
