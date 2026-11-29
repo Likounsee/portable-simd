@@ -309,9 +309,8 @@ jobs:
           - arm64ec-pc-windows-msvc
           - armv7-unknown-linux-gnueabihf
           - loongarch64-unknown-linux-gnu
-          # non-nightly since https://github.com/rust-lang/rust/pull/113274
-          # - mips-unknown-linux-gnu
-          # - mips64-unknown-linux-gnuabi64
+          # MIPS targets are tested via Cross build-std below; rustup does not
+          # provide the matching prebuilt standard libraries for this job.
           - powerpc-unknown-linux-gnu
           - powerpc64-unknown-linux-gnu
           - riscv64gc-unknown-linux-gnu
@@ -579,10 +578,6 @@ jobs:
           - powerpc64le-unknown-linux-gnu       # includes altivec by default
           - riscv64gc-unknown-linux-gnu
           - loongarch64-unknown-linux-gnu
-          # MIPS uses a nonstandard binary representation for NaNs which makes it worth testing
-          # non-nightly since https://github.com/rust-lang/rust/pull/113274
-          # - mips-unknown-linux-gnu
-          # - mips64-unknown-linux-gnuabi64
           # Lots of errors in QEMU and no real hardware to test on. Not clear if it's QEMU or bad codegen.
           # - powerpc64-unknown-linux-gnu
         target_feature: [default]
