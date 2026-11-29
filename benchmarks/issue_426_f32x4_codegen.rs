@@ -42,7 +42,7 @@ simd_probe!(issue_426_simd_div, |a, b| a / b);
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn issue_426_simd_mul_add(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
-    lhs.mul_add(Simd::splat(0.75), rhs)
+    lhs.mul_add_relaxed(Simd::splat(0.75), rhs)
 }
 
 fn main() {
