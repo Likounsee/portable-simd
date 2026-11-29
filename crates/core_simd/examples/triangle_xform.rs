@@ -10,7 +10,10 @@ use core_simd::simd::prelude::*;
 /// The three vertices occupy three SIMD lanes; the fourth lane is padding.
 /// Perspective division is applied after the matrix multiplication. The matrix
 /// must produce a nonzero homogeneous `w` for each of the three vertices.
-pub fn transform_triangle(vertices: [[f32; 3]; 3], matrix: [[f32; 4]; 4]) -> [[f32; 3]; 3] {
+pub fn transform_triangle(
+    vertices: [[f32; 3]; 3],
+    matrix: [[f32; 4]; 4],
+) -> [[f32; 3]; 3] {
     let x = f32x4::from_array([vertices[0][0], vertices[1][0], vertices[2][0], 0.0]);
     let y = f32x4::from_array([vertices[0][1], vertices[1][1], vertices[2][1], 0.0]);
     let z = f32x4::from_array([vertices[0][2], vertices[1][2], vertices[2][2], 0.0]);
