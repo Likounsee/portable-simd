@@ -767,3 +767,9 @@ This is the change ledger for the `Likounsee/portable-simd` fork. It replaces a 
 - Added deterministic randomized `usize::mul_high` parity tests against a u128 reference for every generated lane count. Existing large-lane boundary tests continue to cover usize at 16/32/64 lanes.
 - Extended optimized codegen CI to compile and archive the `mul_high` probe for i686 in addition to x86-64 and AArch64, so both pointer-width implementation selections are covered.
 - These are implementation and regression-coverage improvements, not a performance claim. The current-head CI, including Release and cross-target runs, must pass before #440 or #481 can be marked fully validated.
+
+### 2026-11-29 — broaden AVX-512 compile-time validation
+
+- Extended the quality-check job to compile every `core_simd` integration test with AVX2, AVX-512F, AVX-512BW, AVX-512VL, and AVX-512VBMI enabled, in addition to the existing AVX-512 library check.
+- The test suite is compile-only in this job: no AVX-512 instructions are executed on a runner that may not support them. This checks test and cfg compatibility but is not a substitute for runtime validation on AVX-512 hardware.
+- Updated the #28 issue audit to distinguish this new compile coverage from runtime correctness, feature dispatch, and full AVX-512 support.
