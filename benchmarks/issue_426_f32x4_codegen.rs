@@ -53,7 +53,11 @@ fn assert_float_lanes_match(expected: [f32; 4], actual: [f32; 4]) {
             assert!(actual[lane].is_nan(), "lane {lane}: {actual:?}");
         } else if expected[lane] == 0.0 {
             // Preserve the sign of zero when comparing the exact finite result.
-            assert_eq!(actual[lane].to_bits(), expected[lane].to_bits(), "lane {lane}");
+            assert_eq!(
+                actual[lane].to_bits(),
+                expected[lane].to_bits(),
+                "lane {lane}"
+            );
         } else {
             assert_eq!(actual[lane], expected[lane], "lane {lane}");
         }

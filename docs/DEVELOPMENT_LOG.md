@@ -931,3 +931,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The standalone benchmark build reached the #426 scalar/SIMD parity assertions and failed on the division lane where +0.0 is divided by -0.0.
 - Both implementations returned NaN, but array `assert_eq!` treats NaN as unequal to itself. This was a false-negative in the benchmark's comparison, not a scalar/SIMD arithmetic mismatch.
 - Replaced raw array equality with a lane-wise comparator: NaNs are compared by classification, signed zeros by their exact bit patterns, and other values by equality. This preserves the negative-zero input and avoids imposing a NaN payload/sign guarantee that the API does not make.
+
+- Applied the final rustfmt wrapping reported for the NaN-aware #426 comparator. The earlier CI run had already confirmed that the comparator itself allows the benchmark to proceed beyond its former NaN assertion failure.
