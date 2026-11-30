@@ -986,16 +986,40 @@ macro_rules! impl_trait {
             #[inline]
             unsafe fn unchecked_shl(self, rhs: Self) -> Self {
                 // WASM SIMD128 miscompiles release-mode lane shifts for
-                // vectors with a partial 128-bit tail (reproduced for u8xN
-                // and u16xN). Keep full native-width vectors on the SIMD path
-                // and use the scalar operation for irregular tails.
+                // vectors with irregular lane counts (reproduced for u8xN
+                // and u16xN). Split them into native 128-bit vectors and pad
+                // only the final chunk, preserving SIMD execution throughout.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
+                    const CHUNK: usize = 128 / <$ty>::BITS as usize;
                     let values = self.as_array();
                     let shifts = rhs.as_array();
-                    return Self::from_array(core::array::from_fn(|lane| {
-                        values[lane].wrapping_shl(shifts[lane] as u32)
-                    }));
+                    let mut result = [0 as $ty; N];
+
+                    for base in (0..N).step_by(CHUNK) {
+                        let value_chunk = Simd::<$ty, CHUNK>::from_array(
+                            core::array::from_fn(|lane| {
+                                if base + lane < N { values[base + lane] } else { 0 }
+                            }),
+                        );
+                        let shift_chunk = Simd::<$ty, CHUNK>::from_array(
+                            core::array::from_fn(|lane| {
+                                if base + lane < N {
+                                    shifts[base + lane] as u32 as $ty
+                                } else {
+                                    0
+                                }
+                            }),
+                        );
+                        let shifted = (value_chunk << shift_chunk).to_array();
+                        for lane in 0..CHUNK {
+                            if base + lane < N {
+                                result[base + lane] = shifted[lane];
+                            }
+                        }
+                    }
+
+                    return Self::from_array(result);
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
@@ -1013,16 +1037,40 @@ macro_rules! impl_trait {
             #[inline]
             unsafe fn unchecked_shr(self, rhs: Self) -> Self {
                 // WASM SIMD128 miscompiles release-mode lane shifts for
-                // vectors with a partial 128-bit tail (reproduced for u8xN
-                // and u16xN). Keep full native-width vectors on the SIMD path
-                // and use the scalar operation for irregular tails.
+                // vectors with irregular lane counts (reproduced for u8xN
+                // and u16xN). Split them into native 128-bit vectors and pad
+                // only the final chunk, preserving SIMD execution throughout.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
+                    const CHUNK: usize = 128 / <$ty>::BITS as usize;
                     let values = self.as_array();
                     let shifts = rhs.as_array();
-                    return Self::from_array(core::array::from_fn(|lane| {
-                        values[lane].wrapping_shr(shifts[lane] as u32)
-                    }));
+                    let mut result = [0 as $ty; N];
+
+                    for base in (0..N).step_by(CHUNK) {
+                        let value_chunk = Simd::<$ty, CHUNK>::from_array(
+                            core::array::from_fn(|lane| {
+                                if base + lane < N { values[base + lane] } else { 0 }
+                            }),
+                        );
+                        let shift_chunk = Simd::<$ty, CHUNK>::from_array(
+                            core::array::from_fn(|lane| {
+                                if base + lane < N {
+                                    shifts[base + lane] as u32 as $ty
+                                } else {
+                                    0
+                                }
+                            }),
+                        );
+                        let shifted = (value_chunk >> shift_chunk).to_array();
+                        for lane in 0..CHUNK {
+                            if base + lane < N {
+                                result[base + lane] = shifted[lane];
+                            }
+                        }
+                    }
+
+                    return Self::from_array(result);
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
