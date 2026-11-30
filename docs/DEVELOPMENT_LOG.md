@@ -1012,3 +1012,14 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Root cause: the loop used underscore-separated issue source identifiers in output filenames, while the artifact upload list expected hyphen-separated filenames. This affected all four probes in that loop: #426, #343, #325 and #264.
 - The CI loop now normalizes underscores to hyphens before emitting target-specific assembly and LLVM IR, matching the upload paths. This ensures the AArch64 and WASM diagnostics are retained rather than silently omitted.
 - The correction is committed directly to main. Verify the next workflow artifact contains all eight cross-target files before updating these investigations to validated.
+
+
+## 2026-11-30 — Inspect the repaired multi-target codegen artifacts (#343/#426/#325/#264)
+
+- Fixed the CI artifact filename normalization so the AArch64 and WASM assembly/LLVM IR generated for #426, #343, #325 and #264 are actually included in the uploaded artifact. Verified the new ZIP contains all eight cross-target files (four probes × two targets).
+- #343: x86-64 SSE2, AArch64 NEON and WASM SIMD128 all emit vector loads/stores for full-width 128-bit shapes. Odd-width u32x3 uses bounded scalar accesses; i32x7 uses mixed or split-vector accesses. This confirms the API/codegen path is implemented for full-width shapes, with irregular shapes remaining target/width dependent.
+- #426: scalar four-element and explicit f32x4 add/sub/mul/div lower to packed vector operations on x86-64, AArch64 and WASM. The codegen no longer supports a blanket claim that explicit SIMD is faster; repeated timings on named hardware remain required.
+- #325: x86-64 scalar and SIMD casts both use per-lane scalar conversion instructions; AArch64 uses vector fcvtzs; WASM vectorizes f32x4 but still scalarizes the f64x2 conversion. This is a backend lowering limitation, not a reason for a target-specific unsafe workaround in the portable library.
+- #264: x86-64 and AArch64 have compact vector lowering for narrow-mask bitmask conversions; WASM to_bitmask uses i16x8.bitmask, while from_bitmask remains a per-bit scalar expansion. This remains a compiler/backend optimization opportunity.
+- The four investigations move from INVESTIGATE to PARTIAL based on current archived codegen evidence. Exclusive 91-issue classification is now 32 DONE (35.2%), 26 PARTIAL (28.6%), 12 API proposals (13.2%), 13 EXTERNAL (14.3%), 6 INVESTIGATE (6.6%), and 2 other/outdated (2.2%).
+- The latest CI quality/codegen job passed formatting, architecture baseline checks, Debug/Release example tests, AVX-512 compile checks, standalone benchmark formatting, benchmark builds, and artifact upload. The broader runtime/target matrix remains in progress; no full-matrix pass is claimed yet.
