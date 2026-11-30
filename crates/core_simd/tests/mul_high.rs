@@ -479,7 +479,6 @@ unsigned_mul_high_boundary_matrix!(u32_boundary_matrix, u32, u64);
 unsigned_mul_high_boundary_matrix!(u64_boundary_matrix, u64, u128);
 unsigned_mul_high_boundary_matrix!(usize_boundary_matrix, usize, u128);
 
-
 // Deterministic randomized coverage for the widened-product SIMD paths. These
 // tests deliberately include the largest lane counts from test_lanes! so the
 // eight-lane chunk loop and its partial tails are exercised with varied bits,
