@@ -248,6 +248,17 @@ where
         }
     }
 
+    /// Converts a mask to booleans using scalar lane reads.
+    ///
+    /// This avoids vectorized mask conversion on targets with broken lowering
+    /// for narrow SIMD masks. It is intentionally crate-private and is only
+    /// used by target-specific scalar fallbacks.
+    #[inline(never)]
+    pub(crate) fn to_array_scalar(self) -> [bool; N] {
+        let lanes = self.0.as_array();
+        core::array::from_fn(|lane| T::to_usize(lanes[lane]) != 0)
+    }
+
     /// Converts a vector of integers to a mask, where 0 represents `false` and -1
     /// represents `true`.
     ///
