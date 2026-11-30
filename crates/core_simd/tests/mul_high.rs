@@ -836,7 +836,6 @@ mod wide_chunk_stress {
     signed_stress!(isize_cases, isize);
 }
 
-
 // Randomized full-width references cover the ordinary widening path for all
 // narrow integer widths, including large and irregular SIMD lane counts.
 macro_rules! randomized_signed_mul_high_tests {
