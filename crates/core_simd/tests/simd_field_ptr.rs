@@ -273,3 +273,26 @@ fn nested_field_projection_composes_and_evaluates_each_base_once() {
         [101, 202, 303, 404]
     );
 }
+
+
+#[test]
+fn 64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
+    let base_addresses: [usize; 64] =
+        core::array::from_fn(|lane| 0x1000_usize.wrapping_add(lane * 16));
+    let new_addresses: [usize; 64] =
+        core::array::from_fn(|lane| 0x8000_usize.wrapping_add(lane * 32));
+
+    let const_pointers =
+        without_provenance::<u8, 64>(Simd::from_array(base_addresses));
+    let mutable_pointers =
+        without_provenance_mut::<u8, 64>(Simd::from_array(base_addresses));
+
+    assert_eq!(const_pointers.addr().as_array(), &base_addresses);
+    assert_eq!(mutable_pointers.addr().as_array(), &base_addresses);
+
+    let const_rebased = const_pointers.with_addr(Simd::from_array(new_addresses));
+    let mutable_rebased = mutable_pointers.with_addr(Simd::from_array(new_addresses));
+
+    assert_eq!(const_rebased.addr().as_array(), &new_addresses);
+    assert_eq!(mutable_rebased.addr().as_array(), &new_addresses);
+}
