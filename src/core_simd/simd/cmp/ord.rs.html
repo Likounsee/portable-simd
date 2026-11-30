@@ -231,8 +231,8 @@
 <a href=#231 id=231 data-nosnippet>231</a>    // four-lane byte masks. Rebuild the result from their scalar lane values.
 <a href=#232 id=232 data-nosnippet>232</a>    // Use the mask's array view rather than SIMD lane extraction. The
 <a href=#233 id=233 data-nosnippet>233</a>    // latter is miscompiled by affected LoongArch LLVM toolchains for i8x4.
-<a href=#234 id=234 data-nosnippet>234</a>    </span><span class="kw">let </span>lhs = lhs.to_array();
-<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">let </span>rhs = rhs.to_array();
+<a href=#234 id=234 data-nosnippet>234</a>    </span><span class="kw">let </span>lhs = lhs.to_array_scalar();
+<a href=#235 id=235 data-nosnippet>235</a>    <span class="kw">let </span>rhs = rhs.to_array_scalar();
 <a href=#236 id=236 data-nosnippet>236</a>    <span class="kw">let </span>values = core::array::from_fn(|lane| <span class="kw">match </span>OP {
 <a href=#237 id=237 data-nosnippet>237</a>        <span class="number">0 </span>=&gt; !lhs[lane] &amp;&amp; rhs[lane],
 <a href=#238 id=238 data-nosnippet>238</a>        <span class="number">1 </span>=&gt; !lhs[lane] || rhs[lane],
