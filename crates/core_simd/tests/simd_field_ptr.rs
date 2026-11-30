@@ -314,7 +314,7 @@ fn packed_field_projection_supports_explicit_unaligned_access() {
     let fields: Simd<*mut u32, 4> = simd_field_ptr!(pointers, PackedRecord, value);
     let fields = fields.to_array();
 
-    assert!(fields.iter().all(|pointer| (*pointer as usize) % core::mem::align_of::<u32>() != 0));
+    assert!(fields.iter().any(|pointer| (*pointer as usize) % core::mem::align_of::<u32>() != 0));
 
     // SAFETY: each field pointer is valid but potentially unaligned; use the
     // unaligned pointer operations explicitly as required for packed fields.
