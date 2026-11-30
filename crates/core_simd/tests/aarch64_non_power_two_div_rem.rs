@@ -286,3 +286,176 @@ unsigned_raw_operator_tests!(raw_u16, u16);
 unsigned_raw_operator_tests!(raw_u32, u32);
 unsigned_raw_operator_tests!(raw_u64, u64);
 unsigned_raw_operator_tests!(raw_usize, usize);
+
+
+// Randomized odd-lane regression coverage. Keep the generator integer-only so
+// the same reproducible vectors are exercised on every AArch64 runner.
+macro_rules! signed_randomized_non_power_of_two_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            fn check<const LANES: usize>() {
+                let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+                let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+                let fallback = <$ty>::MIN + 11;
+
+                for round in 0..256 {
+                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                        lhs_state = lhs_state
+                            .wrapping_mul(6_364_136_223_846_793_005)
+                            .wrapping_add(1_442_695_040_888_963_407);
+                        match (round + lane) % 13 {
+                            0 => <$ty>::MIN,
+                            1 => <$ty>::MAX,
+                            2 => -1,
+                            _ => lhs_state as $ty,
+                        }
+                    });
+                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                        rhs_state = rhs_state
+                            .wrapping_mul(2_862_933_555_777_941_757)
+                            .wrapping_add(3_037_000_493);
+                        match (round + lane) % 13 {
+                            0 => -1,
+                            1 => <$ty>::MIN,
+                            2 => 0,
+                            _ => {
+                                let value = rhs_state as $ty;
+                                if value == 0 { 1 } else { value }
+                            }
+                        }
+                    });
+
+                    let raw_rhs = rhs.map(|value| if value == 0 { 1 } else { value });
+                    let expected_div =
+                        core::array::from_fn(|lane| lhs[lane].wrapping_div(raw_rhs[lane]));
+                    let expected_rem =
+                        core::array::from_fn(|lane| lhs[lane].wrapping_rem(raw_rhs[lane]));
+                    let vector = Simd::<$ty, LANES>::from_array(lhs);
+                    let divisors = Simd::<$ty, LANES>::from_array(raw_rhs);
+                    assert_eq!((vector / divisors).to_array(), expected_div);
+                    assert_eq!((vector % divisors).to_array(), expected_rem);
+
+                    let expected_safe_div = core::array::from_fn(|lane| {
+                        if rhs[lane] == 0 || (lhs[lane] == <$ty>::MIN && rhs[lane] == -1) {
+                            fallback
+                        } else {
+                            lhs[lane] / rhs[lane]
+                        }
+                    });
+                    let expected_safe_rem = core::array::from_fn(|lane| {
+                        if rhs[lane] == 0 || (lhs[lane] == <$ty>::MIN && rhs[lane] == -1) {
+                            fallback
+                        } else {
+                            lhs[lane] % rhs[lane]
+                        }
+                    });
+                    let divisors = Simd::<$ty, LANES>::from_array(rhs);
+                    assert_eq!(
+                        vector.div_or(divisors, Simd::splat(fallback)).to_array(),
+                        expected_safe_div
+                    );
+                    assert_eq!(
+                        vector.rem_or(divisors, Simd::splat(fallback)).to_array(),
+                        expected_safe_rem
+                    );
+                }
+            }
+
+            #[test]
+            fn randomized_three_lanes() { check::<3>(); }
+            #[test]
+            fn randomized_five_lanes() { check::<5>(); }
+            #[test]
+            fn randomized_six_lanes() { check::<6>(); }
+            #[test]
+            fn randomized_seven_lanes() { check::<7>(); }
+        }
+    };
+}
+
+macro_rules! unsigned_randomized_non_power_of_two_tests {
+    ($module:ident, $ty:ty) => {
+        mod $module {
+            use super::*;
+
+            fn check<const LANES: usize>() {
+                let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+                let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+                let fallback = <$ty>::MAX - 11;
+
+                for round in 0..256 {
+                    let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                        lhs_state = lhs_state
+                            .wrapping_mul(6_364_136_223_846_793_005)
+                            .wrapping_add(1_442_695_040_888_963_407);
+                        match (round + lane) % 11 {
+                            0 => 0,
+                            1 => <$ty>::MAX,
+                            _ => lhs_state as $ty,
+                        }
+                    });
+                    let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                        rhs_state = rhs_state
+                            .wrapping_mul(2_862_933_555_777_941_757)
+                            .wrapping_add(3_037_000_493);
+                        if (round + lane) % 11 == 0 {
+                            0
+                        } else {
+                            let value = rhs_state as $ty;
+                            if value == 0 { 1 } else { value }
+                        }
+                    });
+
+                    let raw_rhs = rhs.map(|value| if value == 0 { 1 } else { value });
+                    let expected_div =
+                        core::array::from_fn(|lane| lhs[lane] / raw_rhs[lane]);
+                    let expected_rem =
+                        core::array::from_fn(|lane| lhs[lane] % raw_rhs[lane]);
+                    let vector = Simd::<$ty, LANES>::from_array(lhs);
+                    let divisors = Simd::<$ty, LANES>::from_array(raw_rhs);
+                    assert_eq!((vector / divisors).to_array(), expected_div);
+                    assert_eq!((vector % divisors).to_array(), expected_rem);
+
+                    let expected_safe_div = core::array::from_fn(|lane| {
+                        if rhs[lane] == 0 { fallback } else { lhs[lane] / rhs[lane] }
+                    });
+                    let expected_safe_rem = core::array::from_fn(|lane| {
+                        if rhs[lane] == 0 { fallback } else { lhs[lane] % rhs[lane] }
+                    });
+                    let divisors = Simd::<$ty, LANES>::from_array(rhs);
+                    assert_eq!(
+                        vector.div_or(divisors, Simd::splat(fallback)).to_array(),
+                        expected_safe_div
+                    );
+                    assert_eq!(
+                        vector.rem_or(divisors, Simd::splat(fallback)).to_array(),
+                        expected_safe_rem
+                    );
+                }
+            }
+
+            #[test]
+            fn randomized_three_lanes() { check::<3>(); }
+            #[test]
+            fn randomized_five_lanes() { check::<5>(); }
+            #[test]
+            fn randomized_six_lanes() { check::<6>(); }
+            #[test]
+            fn randomized_seven_lanes() { check::<7>(); }
+        }
+    };
+}
+
+signed_randomized_non_power_of_two_tests!(random_i8, i8);
+signed_randomized_non_power_of_two_tests!(random_i16, i16);
+signed_randomized_non_power_of_two_tests!(random_i32, i32);
+signed_randomized_non_power_of_two_tests!(random_i64, i64);
+signed_randomized_non_power_of_two_tests!(random_isize, isize);
+
+unsigned_randomized_non_power_of_two_tests!(random_u8, u8);
+unsigned_randomized_non_power_of_two_tests!(random_u16, u16);
+unsigned_randomized_non_power_of_two_tests!(random_u32, u32);
+unsigned_randomized_non_power_of_two_tests!(random_u64, u64);
+unsigned_randomized_non_power_of_two_tests!(random_usize, usize);
