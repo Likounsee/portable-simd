@@ -44,13 +44,15 @@ jobs:
           cargo test -p core_simd --examples
           cargo test -p core_simd --examples --release
       - name: Compile AVX-512 swizzle implementations without executing them
-        run: cargo check -p core_simd --lib
+        run: cargo check -p core_simd --lib --target x86_64-unknown-linux-gnu
         env:
-          RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
+          # Target-only flags keep host build scripts executable on runners
+          # that do not support AVX-512, while compiling the crate with AVX-512.
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Compile AVX-512 integration tests without executing them
-        run: cargo check -p core_simd --tests
+        run: cargo check -p core_simd --tests --target x86_64-unknown-linux-gnu
         env:
-          RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -C target-feature=+avx2,+avx512f,+avx512bw,+avx512vl,+avx512vbmi
       - name: Check standalone benchmark formatting
         run: rustfmt --edition 2024 --check benchmarks/masked_load_store.rs benchmarks/gather_unchecked.rs benchmarks/issue_297_integer_reduction.rs benchmarks/mask_ops_codegen.rs benchmarks/scatter_f64x8_lto.rs benchmarks/integer_endian_codegen.rs benchmarks/wasm_ascii_codegen.rs benchmarks/gather_bounds_codegen.rs benchmarks/mul_high_codegen.rs benchmarks/simd_layout_codegen.rs benchmarks/issue_426_f32x4_codegen.rs benchmarks/issue_343_slice_load_store_codegen.rs benchmarks/issue_325_float_to_int_codegen.rs benchmarks/issue_264_mask8_bitmask_codegen.rs benchmarks/unchecked_divrem_codegen.rs
       - name: Build and inspect benchmarks through Cargo
