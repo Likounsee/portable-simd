@@ -63,15 +63,20 @@ pub fn with_exposed_provenance_mut<T, const N: usize>(addr: Simd<usize, N>) -> S
 /// The parent and projected field must be sized; SIMD pointer casts currently
 /// support only zero-sized pointer metadata.
 ///
+/// Enum variant fields are also supported when the caller enables the nightly
+/// `offset_of_enum` feature, for example `simd_field_ptr!(ptrs, Message, Number.0)`.
+/// Such a projected pointer may only be dereferenced in lanes whose enum value
+/// actually matches that variant. Use `simd_ptr_matches` to build that mask.
+///
 /// The pointer casts and wrapping byte offsets preserve the provenance of each
 /// input pointer.
 #[macro_export]
 macro_rules! simd_field_ptr {
-    ($base:expr, $parent:ty, $field:tt) => {{
+    ($base:expr, $parent:ty, $($field:tt)+) => {{
         use $crate::simd::ptr::{SimdConstPtr as _, SimdMutPtr as _};
 
         let __simd_field_base = $base;
-        let __simd_field_offset = core::mem::offset_of!($parent, $field);
+        let __simd_field_offset = core::mem::offset_of!($parent, $($field)+);
         __simd_field_base
             .cast::<u8>()
             .wrapping_add($crate::simd::Simd::splat(__simd_field_offset))
