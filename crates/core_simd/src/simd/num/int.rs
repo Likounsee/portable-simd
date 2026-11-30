@@ -985,6 +985,19 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shl(self, rhs: Self) -> Self {
+                // WASM SIMD128 miscompiles release-mode lane shifts for
+                // vectors with a partial 128-bit tail (reproduced for u8xN
+                // and u16xN). Keep full native-width vectors on the SIMD path
+                // and use the scalar operation for irregular tails.
+                #[cfg(target_arch = "wasm32")]
+                if N % (128 / <$ty>::BITS as usize) != 0 {
+                    let values = self.as_array();
+                    let shifts = rhs.as_array();
+                    return Self::from_array(core::array::from_fn(|lane| {
+                        values[lane].wrapping_shl(shifts[lane] as u32)
+                    }));
+                }
+
                 // Only 64-bit lane counts need truncation to u32 to match
                 // scalar shift semantics. For smaller lanes the conversion is
                 // an identity, and materializing it as two SIMD casts can
@@ -999,6 +1012,19 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shr(self, rhs: Self) -> Self {
+                // WASM SIMD128 miscompiles release-mode lane shifts for
+                // vectors with a partial 128-bit tail (reproduced for u8xN
+                // and u16xN). Keep full native-width vectors on the SIMD path
+                // and use the scalar operation for irregular tails.
+                #[cfg(target_arch = "wasm32")]
+                if N % (128 / <$ty>::BITS as usize) != 0 {
+                    let values = self.as_array();
+                    let shifts = rhs.as_array();
+                    return Self::from_array(core::array::from_fn(|lane| {
+                        values[lane].wrapping_shr(shifts[lane] as u32)
+                    }));
+                }
+
                 // Only 64-bit lane counts need truncation to u32 to match
                 // scalar shift semantics. For smaller lanes the conversion is
                 // an identity, and materializing it as two SIMD casts can
