@@ -229,7 +229,7 @@
 <a href=#229 id=229 data-nosnippet>229</a>        // for four lanes. Avoid vector casts and bitwise operations in that case.
 <a href=#230 id=230 data-nosnippet>230</a>        </span><span class="attr">#[cfg(target_arch = <span class="string">"loongarch64"</span>)]
 <a href=#231 id=231 data-nosnippet>231</a>        </span><span class="kw">if </span>mem::size_of::&lt;T&gt;() == <span class="number">1 </span>&amp;&amp; N == <span class="number">4 </span>{
-<a href=#232 id=232 data-nosnippet>232</a>            <span class="kw">return </span>core::array::from_fn(|lane| T::eq(<span class="self">self</span>.<span class="number">0</span>.get(lane), T::TRUE));
+<a href=#232 id=232 data-nosnippet>232</a>            <span class="kw">return </span>core::array::from_fn(|lane| T::eq(<span class="self">self</span>.<span class="number">0</span>.as_array()[lane], T::TRUE));
 <a href=#233 id=233 data-nosnippet>233</a>        }
 <a href=#234 id=234 data-nosnippet>234</a>
 <a href=#235 id=235 data-nosnippet>235</a>        <span class="comment">// SAFETY: Rust's bool has a layout of 1 byte (u8) with a value of
