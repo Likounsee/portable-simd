@@ -287,7 +287,6 @@ unsigned_raw_operator_tests!(raw_u32, u32);
 unsigned_raw_operator_tests!(raw_u64, u64);
 unsigned_raw_operator_tests!(raw_usize, usize);
 
-
 // Randomized odd-lane regression coverage. Keep the generator integer-only so
 // the same reproducible vectors are exercised on every AArch64 runner.
 macro_rules! signed_randomized_non_power_of_two_tests {
@@ -364,13 +363,21 @@ macro_rules! signed_randomized_non_power_of_two_tests {
             }
 
             #[test]
-            fn randomized_three_lanes() { check::<3>(); }
+            fn randomized_three_lanes() {
+                check::<3>();
+            }
             #[test]
-            fn randomized_five_lanes() { check::<5>(); }
+            fn randomized_five_lanes() {
+                check::<5>();
+            }
             #[test]
-            fn randomized_six_lanes() { check::<6>(); }
+            fn randomized_six_lanes() {
+                check::<6>();
+            }
             #[test]
-            fn randomized_seven_lanes() { check::<7>(); }
+            fn randomized_seven_lanes() {
+                check::<7>();
+            }
         }
     };
 }
@@ -409,20 +416,26 @@ macro_rules! unsigned_randomized_non_power_of_two_tests {
                     });
 
                     let raw_rhs = rhs.map(|value| if value == 0 { 1 } else { value });
-                    let expected_div =
-                        core::array::from_fn(|lane| lhs[lane] / raw_rhs[lane]);
-                    let expected_rem =
-                        core::array::from_fn(|lane| lhs[lane] % raw_rhs[lane]);
+                    let expected_div = core::array::from_fn(|lane| lhs[lane] / raw_rhs[lane]);
+                    let expected_rem = core::array::from_fn(|lane| lhs[lane] % raw_rhs[lane]);
                     let vector = Simd::<$ty, LANES>::from_array(lhs);
                     let divisors = Simd::<$ty, LANES>::from_array(raw_rhs);
                     assert_eq!((vector / divisors).to_array(), expected_div);
                     assert_eq!((vector % divisors).to_array(), expected_rem);
 
                     let expected_safe_div = core::array::from_fn(|lane| {
-                        if rhs[lane] == 0 { fallback } else { lhs[lane] / rhs[lane] }
+                        if rhs[lane] == 0 {
+                            fallback
+                        } else {
+                            lhs[lane] / rhs[lane]
+                        }
                     });
                     let expected_safe_rem = core::array::from_fn(|lane| {
-                        if rhs[lane] == 0 { fallback } else { lhs[lane] % rhs[lane] }
+                        if rhs[lane] == 0 {
+                            fallback
+                        } else {
+                            lhs[lane] % rhs[lane]
+                        }
                     });
                     let divisors = Simd::<$ty, LANES>::from_array(rhs);
                     assert_eq!(
@@ -437,13 +450,21 @@ macro_rules! unsigned_randomized_non_power_of_two_tests {
             }
 
             #[test]
-            fn randomized_three_lanes() { check::<3>(); }
+            fn randomized_three_lanes() {
+                check::<3>();
+            }
             #[test]
-            fn randomized_five_lanes() { check::<5>(); }
+            fn randomized_five_lanes() {
+                check::<5>();
+            }
             #[test]
-            fn randomized_six_lanes() { check::<6>(); }
+            fn randomized_six_lanes() {
+                check::<6>();
+            }
             #[test]
-            fn randomized_seven_lanes() { check::<7>(); }
+            fn randomized_seven_lanes() {
+                check::<7>();
+            }
         }
     };
 }
