@@ -13,106 +13,113 @@
 <a href=#13 id=13 data-nosnippet>13</a>/// Equivalent to calling [`core::ptr::without_provenance`] on each element.
 <a href=#14 id=14 data-nosnippet>14</a></span><span class="attr">#[inline]
 <a href=#15 id=15 data-nosnippet>15</a></span><span class="kw">pub fn </span>without_provenance&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*const </span>T, N&gt; {
-<a href=#16 id=16 data-nosnippet>16</a>    Simd::from_array(addr.to_array().map(core::ptr::without_provenance::&lt;T&gt;))
-<a href=#17 id=17 data-nosnippet>17</a>}
-<a href=#18 id=18 data-nosnippet>18</a>
-<a href=#19 id=19 data-nosnippet>19</a><span class="doccomment">/// Creates mutable pointers with the given addresses and no provenance.
-<a href=#20 id=20 data-nosnippet>20</a>///
-<a href=#21 id=21 data-nosnippet>21</a>/// Equivalent to calling [`core::ptr::without_provenance_mut`] on each element.
-<a href=#22 id=22 data-nosnippet>22</a></span><span class="attr">#[inline]
-<a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">pub fn </span>without_provenance_mut&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*mut </span>T, N&gt; {
-<a href=#24 id=24 data-nosnippet>24</a>    Simd::from_array(addr.to_array().map(core::ptr::without_provenance_mut::&lt;T&gt;))
-<a href=#25 id=25 data-nosnippet>25</a>}
-<a href=#26 id=26 data-nosnippet>26</a>
-<a href=#27 id=27 data-nosnippet>27</a><span class="doccomment">/// Converts addresses back to pointers, picking up some previously "exposed" provenance.
-<a href=#28 id=28 data-nosnippet>28</a>///
-<a href=#29 id=29 data-nosnippet>29</a>/// Equivalent to calling [`core::ptr::with_exposed_provenance`] on each element.
-<a href=#30 id=30 data-nosnippet>30</a></span><span class="attr">#[inline]
-<a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">pub fn </span>with_exposed_provenance&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*const </span>T, N&gt; {
-<a href=#32 id=32 data-nosnippet>32</a>    <span class="comment">// SAFETY: addr is a vector of usize
-<a href=#33 id=33 data-nosnippet>33</a>    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_with_exposed_provenance(addr) }
-<a href=#34 id=34 data-nosnippet>34</a>}
-<a href=#35 id=35 data-nosnippet>35</a>
-<a href=#36 id=36 data-nosnippet>36</a><span class="doccomment">/// Converts addresses back to mutable pointers, picking up some previously "exposed" provenance.
-<a href=#37 id=37 data-nosnippet>37</a>///
-<a href=#38 id=38 data-nosnippet>38</a>/// Equivalent to calling [`core::ptr::with_exposed_provenance_mut`] on each element.
-<a href=#39 id=39 data-nosnippet>39</a></span><span class="attr">#[inline]
-<a href=#40 id=40 data-nosnippet>40</a></span><span class="kw">pub fn </span>with_exposed_provenance_mut&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*mut </span>T, N&gt; {
-<a href=#41 id=41 data-nosnippet>41</a>    <span class="comment">// SAFETY: addr is a vector of usize
-<a href=#42 id=42 data-nosnippet>42</a>    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_with_exposed_provenance(addr) }
-<a href=#43 id=43 data-nosnippet>43</a>}
-<a href=#44 id=44 data-nosnippet>44</a>
-<a href=#45 id=45 data-nosnippet>45</a><span class="doccomment">/// Projects a SIMD vector of pointers to a struct onto one of its fields.
-<a href=#46 id=46 data-nosnippet>46</a>///
-<a href=#47 id=47 data-nosnippet>47</a>/// The field's byte offset is computed with [`core::mem::offset_of!`], then
-<a href=#48 id=48 data-nosnippet>48</a>/// added independently to every pointer. The result type is inferred from the
-<a href=#49 id=49 data-nosnippet>49</a>/// surrounding context:
+<a href=#16 id=16 data-nosnippet>16</a>    Simd::from_array(core::array::from_fn(|lane| {
+<a href=#17 id=17 data-nosnippet>17</a>        core::ptr::without_provenance::&lt;T&gt;(addr.as_array()[lane])
+<a href=#18 id=18 data-nosnippet>18</a>    }))
+<a href=#19 id=19 data-nosnippet>19</a>}
+<a href=#20 id=20 data-nosnippet>20</a>
+<a href=#21 id=21 data-nosnippet>21</a><span class="doccomment">/// Creates mutable pointers with the given addresses and no provenance.
+<a href=#22 id=22 data-nosnippet>22</a>///
+<a href=#23 id=23 data-nosnippet>23</a>/// Equivalent to calling [`core::ptr::without_provenance_mut`] on each element.
+<a href=#24 id=24 data-nosnippet>24</a></span><span class="attr">#[inline]
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="kw">pub fn </span>without_provenance_mut&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*mut </span>T, N&gt; {
+<a href=#26 id=26 data-nosnippet>26</a>    Simd::from_array(core::array::from_fn(|lane| {
+<a href=#27 id=27 data-nosnippet>27</a>        core::ptr::without_provenance_mut::&lt;T&gt;(addr.as_array()[lane])
+<a href=#28 id=28 data-nosnippet>28</a>    }))
+<a href=#29 id=29 data-nosnippet>29</a>}
+<a href=#30 id=30 data-nosnippet>30</a>
+<a href=#31 id=31 data-nosnippet>31</a><span class="doccomment">/// Converts addresses back to pointers, picking up some previously "exposed" provenance.
+<a href=#32 id=32 data-nosnippet>32</a>///
+<a href=#33 id=33 data-nosnippet>33</a>/// Equivalent to calling [`core::ptr::with_exposed_provenance`] on each element.
+<a href=#34 id=34 data-nosnippet>34</a></span><span class="attr">#[inline]
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">pub fn </span>with_exposed_provenance&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*const </span>T, N&gt; {
+<a href=#36 id=36 data-nosnippet>36</a>    <span class="comment">// SAFETY: addr is a vector of usize
+<a href=#37 id=37 data-nosnippet>37</a>    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_with_exposed_provenance(addr) }
+<a href=#38 id=38 data-nosnippet>38</a>}
+<a href=#39 id=39 data-nosnippet>39</a>
+<a href=#40 id=40 data-nosnippet>40</a><span class="doccomment">/// Converts addresses back to mutable pointers, picking up some previously "exposed" provenance.
+<a href=#41 id=41 data-nosnippet>41</a>///
+<a href=#42 id=42 data-nosnippet>42</a>/// Equivalent to calling [`core::ptr::with_exposed_provenance_mut`] on each element.
+<a href=#43 id=43 data-nosnippet>43</a></span><span class="attr">#[inline]
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="kw">pub fn </span>with_exposed_provenance_mut&lt;T, <span class="kw">const </span>N: usize&gt;(addr: Simd&lt;usize, N&gt;) -&gt; Simd&lt;<span class="kw-2">*mut </span>T, N&gt; {
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="comment">// SAFETY: addr is a vector of usize
+<a href=#46 id=46 data-nosnippet>46</a>    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_with_exposed_provenance(addr) }
+<a href=#47 id=47 data-nosnippet>47</a>}
+<a href=#48 id=48 data-nosnippet>48</a>
+<a href=#49 id=49 data-nosnippet>49</a><span class="doccomment">/// Projects a SIMD vector of pointers to a struct onto one of its fields.
 <a href=#50 id=50 data-nosnippet>50</a>///
-<a href=#51 id=51 data-nosnippet>51</a>/// ```ignore
-<a href=#52 id=52 data-nosnippet>52</a>/// let field_ptrs: Simd&lt;*const u64, 4&gt; = simd_field_ptr!(record_ptrs, Record, value);
-<a href=#53 id=53 data-nosnippet>53</a>/// ```
+<a href=#51 id=51 data-nosnippet>51</a>/// The field's byte offset is computed with [`core::mem::offset_of!`], then
+<a href=#52 id=52 data-nosnippet>52</a>/// added independently to every pointer. The result type is inferred from the
+<a href=#53 id=53 data-nosnippet>53</a>/// surrounding context:
 <a href=#54 id=54 data-nosnippet>54</a>///
-<a href=#55 id=55 data-nosnippet>55</a>/// The input must be a vector of pointers to `$parent`. This macro does not
-<a href=#56 id=56 data-nosnippet>56</a>/// dereference or validate those pointers. Any later access must still obey
-<a href=#57 id=57 data-nosnippet>57</a>/// the usual raw-pointer validity and alignment requirements. In particular,
-<a href=#58 id=58 data-nosnippet>58</a>/// fields of packed structs may be unaligned and require unaligned access.
-<a href=#59 id=59 data-nosnippet>59</a>/// The parent and projected field must be sized; SIMD pointer casts currently
-<a href=#60 id=60 data-nosnippet>60</a>/// support only zero-sized pointer metadata.
-<a href=#61 id=61 data-nosnippet>61</a>///
-<a href=#62 id=62 data-nosnippet>62</a>/// The pointer casts and wrapping byte offsets preserve the provenance of each
-<a href=#63 id=63 data-nosnippet>63</a>/// input pointer.
-<a href=#64 id=64 data-nosnippet>64</a></span><span class="attr">#[macro_export]
-<a href=#65 id=65 data-nosnippet>65</a></span><span class="macro">macro_rules!</span> simd_field_ptr {
-<a href=#66 id=66 data-nosnippet>66</a>    (<span class="macro-nonterminal">$base</span>:expr, <span class="macro-nonterminal">$parent</span>:ty, <span class="macro-nonterminal">$field</span>:tt) =&gt; {{
-<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">use </span><span class="macro-nonterminal">$crate::simd::ptr</span>::{SimdConstPtr <span class="kw">as _</span>, SimdMutPtr <span class="kw">as _</span>};
-<a href=#68 id=68 data-nosnippet>68</a>
-<a href=#69 id=69 data-nosnippet>69</a>        <span class="kw">let </span>__simd_field_base = <span class="macro-nonterminal">$base</span>;
-<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">let </span>__simd_field_offset = <span class="macro">core::mem::offset_of!</span>(<span class="macro-nonterminal">$parent</span>, <span class="macro-nonterminal">$field</span>);
-<a href=#71 id=71 data-nosnippet>71</a>        __simd_field_base
-<a href=#72 id=72 data-nosnippet>72</a>            .cast::&lt;u8&gt;()
-<a href=#73 id=73 data-nosnippet>73</a>            .wrapping_add(<span class="macro-nonterminal">$crate::simd::Simd::splat</span>(__simd_field_offset))
-<a href=#74 id=74 data-nosnippet>74</a>            .cast()
-<a href=#75 id=75 data-nosnippet>75</a>    }};
-<a href=#76 id=76 data-nosnippet>76</a>}
-<a href=#77 id=77 data-nosnippet>77</a>
-<a href=#78 id=78 data-nosnippet>78</a><span class="doccomment">/// Evaluates a predicate on each value referenced by a SIMD vector of pointers.
-<a href=#79 id=79 data-nosnippet>79</a>///
-<a href=#80 id=80 data-nosnippet>80</a>/// The predicate is called once per lane, in lane order, and its results are
-<a href=#81 id=81 data-nosnippet>81</a>/// returned as a SIMD mask. This is a scalar fallback for operations such as
-<a href=#82 id=82 data-nosnippet>82</a>/// enum pattern matching, where inspecting a discriminant as raw SIMD bits
-<a href=#83 id=83 data-nosnippet>83</a>/// would rely on Rust enum layout or niche-optimization details.
-<a href=#84 id=84 data-nosnippet>84</a>///
-<a href=#85 id=85 data-nosnippet>85</a>/// # Safety
-<a href=#86 id=86 data-nosnippet>86</a>///
-<a href=#87 id=87 data-nosnippet>87</a>/// Every pointer must be non-null, correctly aligned, and point to a live,
-<a href=#88 id=88 data-nosnippet>88</a>/// initialized value of type `T` for the duration of this call. Pointers may
-<a href=#89 id=89 data-nosnippet>89</a>/// alias because this function only creates shared references.
+<a href=#55 id=55 data-nosnippet>55</a>/// ```ignore
+<a href=#56 id=56 data-nosnippet>56</a>/// let field_ptrs: Simd&lt;*const u64, 4&gt; = simd_field_ptr!(record_ptrs, Record, value);
+<a href=#57 id=57 data-nosnippet>57</a>/// ```
+<a href=#58 id=58 data-nosnippet>58</a>///
+<a href=#59 id=59 data-nosnippet>59</a>/// The input must be a vector of pointers to `$parent`. This macro does not
+<a href=#60 id=60 data-nosnippet>60</a>/// dereference or validate those pointers. Any later access must still obey
+<a href=#61 id=61 data-nosnippet>61</a>/// the usual raw-pointer validity and alignment requirements. In particular,
+<a href=#62 id=62 data-nosnippet>62</a>/// fields of packed structs may be unaligned and require unaligned access.
+<a href=#63 id=63 data-nosnippet>63</a>/// The parent and projected field must be sized; SIMD pointer casts currently
+<a href=#64 id=64 data-nosnippet>64</a>/// support only zero-sized pointer metadata.
+<a href=#65 id=65 data-nosnippet>65</a>///
+<a href=#66 id=66 data-nosnippet>66</a>/// The pointer casts and wrapping byte offsets preserve the provenance of each
+<a href=#67 id=67 data-nosnippet>67</a>/// input pointer.
+<a href=#68 id=68 data-nosnippet>68</a></span><span class="attr">#[macro_export]
+<a href=#69 id=69 data-nosnippet>69</a></span><span class="macro">macro_rules!</span> simd_field_ptr {
+<a href=#70 id=70 data-nosnippet>70</a>    (<span class="macro-nonterminal">$base</span>:expr, <span class="macro-nonterminal">$parent</span>:ty, <span class="macro-nonterminal">$field</span>:tt) =&gt; {{
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="kw">use </span><span class="macro-nonterminal">$crate::simd::ptr</span>::{SimdConstPtr <span class="kw">as _</span>, SimdMutPtr <span class="kw">as _</span>};
+<a href=#72 id=72 data-nosnippet>72</a>
+<a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">let </span>__simd_field_base = <span class="macro-nonterminal">$base</span>;
+<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">let </span>__simd_field_offset = <span class="macro">core::mem::offset_of!</span>(<span class="macro-nonterminal">$parent</span>, <span class="macro-nonterminal">$field</span>);
+<a href=#75 id=75 data-nosnippet>75</a>        __simd_field_base
+<a href=#76 id=76 data-nosnippet>76</a>            .cast::&lt;u8&gt;()
+<a href=#77 id=77 data-nosnippet>77</a>            .wrapping_add(<span class="macro-nonterminal">$crate::simd::Simd::splat</span>(__simd_field_offset))
+<a href=#78 id=78 data-nosnippet>78</a>            .cast()
+<a href=#79 id=79 data-nosnippet>79</a>    }};
+<a href=#80 id=80 data-nosnippet>80</a>}
+<a href=#81 id=81 data-nosnippet>81</a>
+<a href=#82 id=82 data-nosnippet>82</a><span class="doccomment">/// Evaluates a predicate on each value referenced by a SIMD vector of pointers.
+<a href=#83 id=83 data-nosnippet>83</a>///
+<a href=#84 id=84 data-nosnippet>84</a>/// The predicate is called once per lane, in lane order, and its results are
+<a href=#85 id=85 data-nosnippet>85</a>/// returned as a SIMD mask. This is a scalar fallback for operations such as
+<a href=#86 id=86 data-nosnippet>86</a>/// enum pattern matching, where inspecting a discriminant as raw SIMD bits
+<a href=#87 id=87 data-nosnippet>87</a>/// would rely on Rust enum layout or niche-optimization details.
+<a href=#88 id=88 data-nosnippet>88</a>///
+<a href=#89 id=89 data-nosnippet>89</a>/// # Safety
 <a href=#90 id=90 data-nosnippet>90</a>///
-<a href=#91 id=91 data-nosnippet>91</a>/// # Examples
-<a href=#92 id=92 data-nosnippet>92</a>///
-<a href=#93 id=93 data-nosnippet>93</a>/// ```ignore
-<a href=#94 id=94 data-nosnippet>94</a>/// enum Message {
-<a href=#95 id=95 data-nosnippet>95</a>///     Empty,
-<a href=#96 id=96 data-nosnippet>96</a>///     Number(u32),
-<a href=#97 id=97 data-nosnippet>97</a>///     Text(&amp;'static str),
-<a href=#98 id=98 data-nosnippet>98</a>/// }
-<a href=#99 id=99 data-nosnippet>99</a>///
-<a href=#100 id=100 data-nosnippet>100</a>/// let numbers = unsafe {
-<a href=#101 id=101 data-nosnippet>101</a>///     simd_ptr_matches(message_ptrs, |message| matches!(message, Message::Number(_)))
-<a href=#102 id=102 data-nosnippet>102</a>/// };
-<a href=#103 id=103 data-nosnippet>103</a>/// assert_eq!(numbers.to_array(), [false, true, false, true]);
-<a href=#104 id=104 data-nosnippet>104</a>/// ```
-<a href=#105 id=105 data-nosnippet>105</a></span><span class="attr">#[inline]
-<a href=#106 id=106 data-nosnippet>106</a>#[must_use = <span class="string">"method returns a mask and does not mutate the original value"</span>]
-<a href=#107 id=107 data-nosnippet>107</a></span><span class="kw">pub unsafe fn </span>simd_ptr_matches&lt;T, <span class="kw">const </span>N: usize&gt;(
-<a href=#108 id=108 data-nosnippet>108</a>    pointers: Simd&lt;<span class="kw-2">*const </span>T, N&gt;,
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw-2">mut </span>predicate: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>T) -&gt; bool,
-<a href=#110 id=110 data-nosnippet>110</a>) -&gt; Mask&lt;isize, N&gt; {
-<a href=#111 id=111 data-nosnippet>111</a>    <span class="kw">let </span>pointers = pointers.to_array();
-<a href=#112 id=112 data-nosnippet>112</a>    <span class="kw">let </span>matches = core::array::from_fn(|lane| {
-<a href=#113 id=113 data-nosnippet>113</a>        <span class="comment">// SAFETY: the caller guarantees every pointer is valid for a shared read.
-<a href=#114 id=114 data-nosnippet>114</a>        </span>predicate(<span class="kw">unsafe </span>{ <span class="kw-2">&amp;*</span>pointers[lane] })
-<a href=#115 id=115 data-nosnippet>115</a>    });
-<a href=#116 id=116 data-nosnippet>116</a>    Mask::from_array(matches)
-<a href=#117 id=117 data-nosnippet>117</a>}
+<a href=#91 id=91 data-nosnippet>91</a>/// Every pointer must be non-null, correctly aligned, and point to a live,
+<a href=#92 id=92 data-nosnippet>92</a>/// initialized value of type `T` for the duration of this call. Pointers may
+<a href=#93 id=93 data-nosnippet>93</a>/// alias because this function only creates shared references.
+<a href=#94 id=94 data-nosnippet>94</a>///
+<a href=#95 id=95 data-nosnippet>95</a>/// # Examples
+<a href=#96 id=96 data-nosnippet>96</a>///
+<a href=#97 id=97 data-nosnippet>97</a>/// ```ignore
+<a href=#98 id=98 data-nosnippet>98</a>/// enum Message {
+<a href=#99 id=99 data-nosnippet>99</a>///     Empty,
+<a href=#100 id=100 data-nosnippet>100</a>///     Number(u32),
+<a href=#101 id=101 data-nosnippet>101</a>///     Text(&amp;'static str),
+<a href=#102 id=102 data-nosnippet>102</a>/// }
+<a href=#103 id=103 data-nosnippet>103</a>///
+<a href=#104 id=104 data-nosnippet>104</a>/// let numbers = unsafe {
+<a href=#105 id=105 data-nosnippet>105</a>///     simd_ptr_matches(message_ptrs, |message| matches!(message, Message::Number(_)))
+<a href=#106 id=106 data-nosnippet>106</a>/// };
+<a href=#107 id=107 data-nosnippet>107</a>/// assert_eq!(numbers.to_array(), [false, true, false, true]);
+<a href=#108 id=108 data-nosnippet>108</a>/// ```
+<a href=#109 id=109 data-nosnippet>109</a></span><span class="attr">#[inline]
+<a href=#110 id=110 data-nosnippet>110</a>#[must_use = <span class="string">"method returns a mask and does not mutate the original value"</span>]
+<a href=#111 id=111 data-nosnippet>111</a></span><span class="kw">pub unsafe fn </span>simd_ptr_matches&lt;T, <span class="kw">const </span>N: usize&gt;(
+<a href=#112 id=112 data-nosnippet>112</a>    pointers: Simd&lt;<span class="kw-2">*const </span>T, N&gt;,
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw-2">mut </span>predicate: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>T) -&gt; bool,
+<a href=#114 id=114 data-nosnippet>114</a>) -&gt; Mask&lt;isize, N&gt; {
+<a href=#115 id=115 data-nosnippet>115</a>    <span class="comment">// Borrow the packed SIMD storage instead of materializing a large array.
+<a href=#116 id=116 data-nosnippet>116</a>    // Large repr(simd) vectors have exposed backend miscompilations when copied
+<a href=#117 id=117 data-nosnippet>117</a>    // through `to_array()` in optimized builds.
+<a href=#118 id=118 data-nosnippet>118</a>    </span><span class="kw">let </span>pointers = pointers.as_array();
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span>matches = core::array::from_fn(|lane| {
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="comment">// SAFETY: the caller guarantees every pointer is valid for a shared read.
+<a href=#121 id=121 data-nosnippet>121</a>        </span>predicate(<span class="kw">unsafe </span>{ <span class="kw-2">&amp;*</span>pointers[lane] })
+<a href=#122 id=122 data-nosnippet>122</a>    });
+<a href=#123 id=123 data-nosnippet>123</a>    Mask::from_array(matches)
+<a href=#124 id=124 data-nosnippet>124</a>}
 </code></pre></div></section></main></body></html>
