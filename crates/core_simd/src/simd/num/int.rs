@@ -991,35 +991,19 @@ macro_rules! impl_trait {
                 // only the final chunk, preserving SIMD execution throughout.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
-                    const CHUNK: usize = 128 / <$ty>::BITS as usize;
+                    // WASM SIMD has no per-lane variable shift instruction.
+                    // LLVM can incorrectly broadcast one lane's count when lowering
+                    // a padded irregular vector. Use scalar unchecked shifts for
+                    // these shapes; full native-width vectors keep the SIMD path.
                     let values = self.as_array();
                     let shifts = rhs.as_array();
-                    let mut result = [0 as $ty; N];
-
-                    for base in (0..N).step_by(CHUNK) {
-                        let value_chunk = Simd::<$ty, CHUNK>::from_array(
-                            core::array::from_fn(|lane| {
-                                if base + lane < N { values[base + lane] } else { 0 }
-                            }),
-                        );
-                        let shift_chunk = Simd::<$ty, CHUNK>::from_array(
-                            core::array::from_fn(|lane| {
-                                if base + lane < N {
-                                    shifts[base + lane] as u32 as $ty
-                                } else {
-                                    0
-                                }
-                            }),
-                        );
-                        let shifted = (value_chunk << shift_chunk).to_array();
-                        for lane in 0..CHUNK {
-                            if base + lane < N {
-                                result[base + lane] = shifted[lane];
-                            }
+                    return Self::from_array(core::array::from_fn(|lane| {
+                        // SAFETY: the caller guarantees every converted count is
+                        // smaller than the lane bit width.
+                        unsafe {
+                            core::intrinsics::unchecked_shl(values[lane], shifts[lane] as u32)
                         }
-                    }
-
-                    return Self::from_array(result);
+                    }));
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
@@ -1042,35 +1026,16 @@ macro_rules! impl_trait {
                 // only the final chunk, preserving SIMD execution throughout.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
-                    const CHUNK: usize = 128 / <$ty>::BITS as usize;
+                    // See the matching unchecked_shl fallback above.
                     let values = self.as_array();
                     let shifts = rhs.as_array();
-                    let mut result = [0 as $ty; N];
-
-                    for base in (0..N).step_by(CHUNK) {
-                        let value_chunk = Simd::<$ty, CHUNK>::from_array(
-                            core::array::from_fn(|lane| {
-                                if base + lane < N { values[base + lane] } else { 0 }
-                            }),
-                        );
-                        let shift_chunk = Simd::<$ty, CHUNK>::from_array(
-                            core::array::from_fn(|lane| {
-                                if base + lane < N {
-                                    shifts[base + lane] as u32 as $ty
-                                } else {
-                                    0
-                                }
-                            }),
-                        );
-                        let shifted = (value_chunk >> shift_chunk).to_array();
-                        for lane in 0..CHUNK {
-                            if base + lane < N {
-                                result[base + lane] = shifted[lane];
-                            }
+                    return Self::from_array(core::array::from_fn(|lane| {
+                        // SAFETY: the caller guarantees every converted count is
+                        // smaller than the lane bit width.
+                        unsafe {
+                            core::intrinsics::unchecked_shr(values[lane], shifts[lane] as u32)
                         }
-                    }
-
-                    return Self::from_array(result);
+                    }));
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
