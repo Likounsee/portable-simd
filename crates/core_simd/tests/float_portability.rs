@@ -114,7 +114,7 @@ macro_rules! float_portability_tests {
                     // boundaries above. Derive expectations from integer fields so
                     // flush-to-zero modes and NaN canonicalization cannot corrupt the oracle.
                     let mut random_state = 0xd1b5_4a32_d192_ed03_u64;
-                    for _ in 0..32 {
+                    for _ in 0..256 {
                         let random_bits: [$bits; LANES] = core::array::from_fn(|_| {
                             random_state = random_state
                                 .wrapping_mul(6_364_136_223_846_793_005)
