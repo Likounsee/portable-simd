@@ -130,9 +130,7 @@ fn measure_soa(
     let median = samples[BENCH_SAMPLES / 2];
     let ns_per_record = median.as_secs_f64() * 1.0e9 / x.len() as f64;
 
-    println!(
-        "{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}"
-    );
+    println!("{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}");
 }
 
 fn measure(label: &str, data: &[f32], operation: impl Fn(&[f32]) -> f32) {
@@ -161,7 +159,11 @@ fn main() {
     // 40-million-float report on a stable, otherwise idle machine.
     let records = std::env::args()
         .nth(1)
-        .map(|value| value.parse::<usize>().expect("record count must be an integer"))
+        .map(|value| {
+            value
+                .parse::<usize>()
+                .expect("record count must be an integer")
+        })
         .unwrap_or(1_000_000);
     assert!(records > 0, "record count must be nonzero");
     let mut data = Vec::with_capacity(records * RECORD_WIDTH);
