@@ -948,7 +948,7 @@ mod mul_high_then_shift_randomized {
                     >> Simd::splat(1))
                 .to_array();
                 let expected: [i16; LANES] = core::array::from_fn(|lane| {
-                    (((lhs[lane] as i32 * rhs[lane] as i32) >> 17) as i16)
+                    ((lhs[lane] as i32 * rhs[lane] as i32) >> 17) as i16
                 });
                 assert_eq!(actual, expected);
             }
@@ -975,7 +975,7 @@ mod mul_high_then_shift_randomized {
                     >> Simd::splat(1))
                 .to_array();
                 let expected: [u16; LANES] = core::array::from_fn(|lane| {
-                    (((lhs[lane] as u32 * rhs[lane] as u32) >> 17) as u16)
+                    ((lhs[lane] as u32 * rhs[lane] as u32) >> 17) as u16
                 });
                 assert_eq!(actual, expected);
             }
