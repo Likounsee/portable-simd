@@ -805,7 +805,6 @@ mod aarch64_signed_minimum_divisor_operators {
     signed_minimum_divisor_operator_tests!(isize, isize);
 }
 
-#[cfg(target_arch = "aarch64")]
 macro_rules! zero_divisor_operator_tests {
     ($module:ident, $ty:ty) => {
         mod $module {
@@ -848,8 +847,7 @@ macro_rules! zero_divisor_operator_tests {
     };
 }
 
-#[cfg(target_arch = "aarch64")]
-mod aarch64_zero_divisor_operators {
+mod zero_divisor_operators {
     use super::*;
 
     zero_divisor_operator_tests!(signed_i8, i8);

@@ -479,6 +479,138 @@ unsigned_mul_high_boundary_matrix!(u32_boundary_matrix, u32, u64);
 unsigned_mul_high_boundary_matrix!(u64_boundary_matrix, u64, u128);
 unsigned_mul_high_boundary_matrix!(usize_boundary_matrix, usize, u128);
 
+
+// Deterministic randomized coverage for the widened-product SIMD paths. These
+// tests deliberately include the largest lane counts from test_lanes! so the
+// eight-lane chunk loop and its partial tails are exercised with varied bits,
+// not only with a small fixed boundary matrix.
+macro_rules! signed_randomized_mul_high_tests {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn randomized_products_match_full_width_reference<const LANES: usize>() {
+                    let mut lhs_state = 0x243f_6a88_85a3_08d3_u64;
+                    let mut rhs_state = 0x1319_8a2e_0370_7344_u64;
+
+                    for round in 0..256 {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs_state = lhs_state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            match (round + lane) % 8 {
+                                0 => <$ty>::MIN,
+                                1 => <$ty>::MIN + 1,
+                                2 => -1,
+                                3 => 0,
+                                4 => 1,
+                                5 => <$ty>::MAX - 1,
+                                6 => <$ty>::MAX,
+                                _ => lhs_state as $ty,
+                            }
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            rhs_state = rhs_state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            match (round + lane * 3) % 8 {
+                                0 => <$ty>::MIN,
+                                1 => <$ty>::MIN + 1,
+                                2 => -1,
+                                3 => 0,
+                                4 => 1,
+                                5 => <$ty>::MAX - 1,
+                                6 => <$ty>::MAX,
+                                _ => rhs_state as $ty,
+                            }
+                        });
+
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(
+                            actual, expected,
+                            "signed randomized mul_high: LANES={LANES}, round={round}"
+                        );
+                    }
+                }
+            }
+        }
+    };
+}
+
+macro_rules! unsigned_randomized_mul_high_tests {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn randomized_products_match_full_width_reference<const LANES: usize>() {
+                    let mut lhs_state = 0xa409_3822_299f_31d0_u64;
+                    let mut rhs_state = 0x082e_fa98_ec4e_6c89_u64;
+
+                    for round in 0..256 {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            lhs_state = lhs_state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            match (round + lane) % 8 {
+                                0 => 0,
+                                1 => 1,
+                                2 => 2,
+                                3 => <$ty>::MAX / 2,
+                                4 => <$ty>::MAX / 2 + 1,
+                                5 => <$ty>::MAX - 1,
+                                6 => <$ty>::MAX,
+                                _ => lhs_state as $ty,
+                            }
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|lane| {
+                            rhs_state = rhs_state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            match (round + lane * 3) % 8 {
+                                0 => 0,
+                                1 => 1,
+                                2 => 2,
+                                3 => <$ty>::MAX / 2,
+                                4 => <$ty>::MAX / 2 + 1,
+                                5 => <$ty>::MAX - 1,
+                                6 => <$ty>::MAX,
+                                _ => rhs_state as $ty,
+                            }
+                        });
+
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(
+                            actual, expected,
+                            "unsigned randomized mul_high: LANES={LANES}, round={round}"
+                        );
+                    }
+                }
+            }
+        }
+    };
+}
+
+signed_randomized_mul_high_tests!(i8_randomized_large, i8, i16);
+signed_randomized_mul_high_tests!(i16_randomized_large, i16, i32);
+signed_randomized_mul_high_tests!(i32_randomized_large, i32, i64);
+unsigned_randomized_mul_high_tests!(u8_randomized_large, u8, u16);
+unsigned_randomized_mul_high_tests!(u16_randomized_large, u16, u32);
+unsigned_randomized_mul_high_tests!(u32_randomized_large, u32, u64);
+
 // overflowing_mul on 64-bit lanes derives its overflow mask from the
 // high-half product. Check the same complete boundary matrix against the
 // scalar primitive so the high-half correction and overflow comparison are
