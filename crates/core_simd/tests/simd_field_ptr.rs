@@ -298,15 +298,15 @@ fn test_64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
 fn packed_field_projection_supports_explicit_unaligned_access() {
     #[repr(C, packed)]
     struct PackedRecord {
-        tag: u8,
+        _tag: u8,
         value: u32,
     }
 
     let mut records = [
-        PackedRecord { tag: 1, value: 11 },
-        PackedRecord { tag: 2, value: 22 },
-        PackedRecord { tag: 3, value: 33 },
-        PackedRecord { tag: 4, value: 44 },
+        PackedRecord { _tag: 1, value: 11 },
+        PackedRecord { _tag: 2, value: 22 },
+        PackedRecord { _tag: 3, value: 33 },
+        PackedRecord { _tag: 4, value: 44 },
     ];
     let pointers = Simd::<*mut PackedRecord, 4>::from_array(core::array::from_fn(|lane| {
         core::ptr::addr_of_mut!(records[lane])
