@@ -276,7 +276,7 @@ fn nested_field_projection_composes_and_evaluates_each_base_once() {
 
 
 #[test]
-fn 64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
+fn test_64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
     let base_addresses: [usize; 64] =
         core::array::from_fn(|lane| 0x1000_usize.wrapping_add(lane * 16));
     let new_addresses: [usize; 64] =
