@@ -995,3 +995,12 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The first cross-platform run caught a strict-warning failure in the new enum test: the Number(u32) payload was matched with a wildcard, leaving the field unread under deny-warnings. The predicate now reads the payload explicitly (value > 0), preserving the same expected mask while keeping the test warning-clean.
 
 - The next quality run caught only rustfmt differences in the newly added pointer API and its tests. Applied the exact rustfmt layout before continuing the full matrix.
+
+
+## 2026-11-30 — Expand #343 slice load/store shape and alignment matrix
+
+- Replaced the two-shape slice-load/store probe with a macro-generated matrix covering `u8x16`, `u16x8`, `u32x4`, odd-width `u32x3`, `u64x2`, and odd-width `i32x7`.
+- Every shape now has scalar and SIMD fixed-array and dynamic-slice entry points for both loads and stores, making the optimized functions independently inspectable in LLVM IR and assembly.
+- Runtime checks sweep every element offset within a 16-byte boundary and slice lengths from exactly N through N+2. They compare scalar/SIMD results and verify that stores preserve all prefix and tail canaries.
+- The existing CI job compiles this probe for x86-64, AArch64 and WASM SIMD128 and executes its semantic checks on the host. The new current-head CI run must pass before this expansion is treated as validated.
+- This is broader codegen and boundary coverage, not a measured performance claim. Repeated timing measurements on named hardware and inspection of all target artifacts remain necessary.
