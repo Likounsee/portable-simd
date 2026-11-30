@@ -322,7 +322,6 @@ fn simd_swizzle_inference_ignores_unrelated_outer_lane_bound() {
     assert_eq!(output.to_array(), [11, 13, 10, 12]);
 }
 
-
 #[test]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test)]
 fn mask_rotate_runtime() {
