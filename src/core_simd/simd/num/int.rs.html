@@ -985,10 +985,10 @@
 <a href=#985 id=985 data-nosnippet>985</a>
 <a href=#986 id=986 data-nosnippet>986</a>            <span class="attr">#[inline]
 <a href=#987 id=987 data-nosnippet>987</a>            </span><span class="kw">unsafe fn </span>unchecked_shl(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#988 id=988 data-nosnippet>988</a>                <span class="comment">// WASM SIMD128 miscompiles release-mode lane shifts for
-<a href=#989 id=989 data-nosnippet>989</a>                // vectors with irregular lane counts (reproduced for u8xN
-<a href=#990 id=990 data-nosnippet>990</a>                // and u16xN). Split them into native 128-bit vectors and pad
-<a href=#991 id=991 data-nosnippet>991</a>                // only the final chunk, preserving SIMD execution throughout.
+<a href=#988 id=988 data-nosnippet>988</a>                <span class="comment">// WASM SIMD128 has no per-lane variable shift instruction,
+<a href=#989 id=989 data-nosnippet>989</a>                // and LLVM miscompiles irregular lane-count shifts (reproduced
+<a href=#990 id=990 data-nosnippet>990</a>                // for u8xN and u16xN). Irregular shapes use scalar unchecked
+<a href=#991 id=991 data-nosnippet>991</a>                // intrinsics; native-width shapes retain the SIMD path.
 <a href=#992 id=992 data-nosnippet>992</a>                </span><span class="attr">#[cfg(target_arch = <span class="string">"wasm32"</span>)]
 <a href=#993 id=993 data-nosnippet>993</a>                </span><span class="kw">if </span>N % (<span class="number">128 </span>/ &lt;<span class="macro-nonterminal">$ty</span>&gt;::BITS <span class="kw">as </span>usize) != <span class="number">0 </span>{
 <a href=#994 id=994 data-nosnippet>994</a>                    <span class="comment">// WASM SIMD has no per-lane variable shift instruction.
@@ -1020,10 +1020,10 @@
 <a href=#1020 id=1020 data-nosnippet>1020</a>
 <a href=#1021 id=1021 data-nosnippet>1021</a>            <span class="attr">#[inline]
 <a href=#1022 id=1022 data-nosnippet>1022</a>            </span><span class="kw">unsafe fn </span>unchecked_shr(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#1023 id=1023 data-nosnippet>1023</a>                <span class="comment">// WASM SIMD128 miscompiles release-mode lane shifts for
-<a href=#1024 id=1024 data-nosnippet>1024</a>                // vectors with irregular lane counts (reproduced for u8xN
-<a href=#1025 id=1025 data-nosnippet>1025</a>                // and u16xN). Split them into native 128-bit vectors and pad
-<a href=#1026 id=1026 data-nosnippet>1026</a>                // only the final chunk, preserving SIMD execution throughout.
+<a href=#1023 id=1023 data-nosnippet>1023</a>                <span class="comment">// WASM SIMD128 has no per-lane variable shift instruction,
+<a href=#1024 id=1024 data-nosnippet>1024</a>                // and LLVM miscompiles irregular lane-count shifts (reproduced
+<a href=#1025 id=1025 data-nosnippet>1025</a>                // for u8xN and u16xN). Irregular shapes use scalar unchecked
+<a href=#1026 id=1026 data-nosnippet>1026</a>                // intrinsics; native-width shapes retain the SIMD path.
 <a href=#1027 id=1027 data-nosnippet>1027</a>                </span><span class="attr">#[cfg(target_arch = <span class="string">"wasm32"</span>)]
 <a href=#1028 id=1028 data-nosnippet>1028</a>                </span><span class="kw">if </span>N % (<span class="number">128 </span>/ &lt;<span class="macro-nonterminal">$ty</span>&gt;::BITS <span class="kw">as </span>usize) != <span class="number">0 </span>{
 <a href=#1029 id=1029 data-nosnippet>1029</a>                    <span class="comment">// See the matching unchecked_shl fallback above.
