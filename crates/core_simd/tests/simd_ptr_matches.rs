@@ -53,3 +53,31 @@ fn matches_niche_optimized_option_values_without_layout_assumptions() {
     let some = unsafe { simd_ptr_matches(pointers, |value| value.is_some()) };
     assert_eq!(some.to_array(), [false, true, false, true]);
 }
+
+
+#[test]
+fn matches_all_64_pointer_lanes_in_order() {
+    let values: [u32; 64] = core::array::from_fn(|lane| lane as u32);
+    let pointers = Simd::<*const u32, 64>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of!(values[lane])
+    }));
+    let mut visited = [usize::MAX; 64];
+    let mut next = 0;
+
+    // SAFETY: every pointer addresses one initialized element in values,
+    // which remains alive and immutably borrowed for the complete call.
+    let matches = unsafe {
+        simd_ptr_matches(pointers, |value| {
+            visited[next] = *value as usize;
+            next += 1;
+            *value % 3 == 0
+        })
+    };
+
+    assert_eq!(next, 64);
+    assert_eq!(visited, core::array::from_fn(|lane| lane));
+    assert_eq!(
+        matches.to_array(),
+        core::array::from_fn(|lane| lane % 3 == 0),
+    );
+}
