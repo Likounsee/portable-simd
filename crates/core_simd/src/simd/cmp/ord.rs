@@ -231,16 +231,25 @@ where
     // four-lane byte masks. Rebuild the result from their scalar lane values.
     // Use the mask's array view rather than SIMD lane extraction. The
     // latter is miscompiled by affected LoongArch LLVM toolchains for i8x4.
-    let lhs = lhs.to_array();
-    let rhs = rhs.to_array();
-    let values = core::array::from_fn(|lane| match OP {
-        0 => !lhs[lane] && rhs[lane],
-        1 => !lhs[lane] || rhs[lane],
-        2 => lhs[lane] && !rhs[lane],
-        3 => lhs[lane] || !rhs[lane],
-        4 => lhs[lane] || rhs[lane],
-        5 => lhs[lane] && rhs[lane],
-        _ => unreachable!(),
+    // Read the canonical integer mask lanes directly. Avoid converting the
+    // four-byte SIMD mask to a bool array: affected LoongArch LLVM versions
+    // miscompile that conversion even when it is hidden behind this fallback.
+    let lhs = lhs.to_simd();
+    let rhs = rhs.to_simd();
+    let lhs = lhs.as_array();
+    let rhs = rhs.as_array();
+    let values = core::array::from_fn(|lane| {
+        let lhs = T::to_usize(lhs[lane]) != 0;
+        let rhs = T::to_usize(rhs[lane]) != 0;
+        match OP {
+            0 => !lhs && rhs,
+            1 => !lhs || rhs,
+            2 => lhs && !rhs,
+            3 => lhs || !rhs,
+            4 => lhs || rhs,
+            5 => lhs && rhs,
+            _ => unreachable!(),
+        }
     });
     Mask::from_array(values)
 }
