@@ -66,7 +66,7 @@ pub fn scalar_load_u32x4_slice(input: &[u32]) -> [u32; 4] {
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn simd_load_u32x4_slice(input: &[u32]) -> Simd<u32, 4> {
-    Simd::from_slice(&input[..4])
+    Simd::from_slice(input)
 }
 
 #[inline(never)]
@@ -80,7 +80,7 @@ pub fn scalar_store_u32x4_slice(input: [u32; 4], output: &mut [u32]) {
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn simd_store_u32x4_slice(input: Simd<u32, 4>, output: &mut [u32]) {
-    input.copy_to_slice(&mut output[..4]);
+    input.copy_to_slice(output);
 }
 
 #[inline(never)]
@@ -92,7 +92,7 @@ pub fn scalar_load_u8x16_slice(input: &[u8]) -> [u8; 16] {
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn simd_load_u8x16_slice(input: &[u8]) -> Simd<u8, 16> {
-    Simd::from_slice(&input[..16])
+    Simd::from_slice(input)
 }
 
 #[inline(never)]
@@ -106,7 +106,7 @@ pub fn scalar_store_u8x16_slice(input: [u8; 16], output: &mut [u8]) {
 #[inline(never)]
 #[unsafe(no_mangle)]
 pub fn simd_store_u8x16_slice(input: Simd<u8, 16>, output: &mut [u8]) {
-    input.copy_to_slice(&mut output[..16]);
+    input.copy_to_slice(output);
 }
 
 fn main() {
@@ -138,15 +138,15 @@ fn main() {
     for offset in 0..4 {
         let mut source = [0_u32; 8];
         source[offset..offset + 4].copy_from_slice(&source32);
-        let input = &source[offset..offset + 4];
+        let input = &source[offset..];
         let scalar = scalar_load_u32x4_slice(input);
         let vector = simd_load_u32x4_slice(input);
         assert_eq!(scalar, vector.to_array());
 
         let mut scalar_output = [0xdead_beef_u32; 8];
         let mut vector_output = [0xdead_beef_u32; 8];
-        scalar_store_u32x4_slice(scalar, &mut scalar_output[offset..offset + 4]);
-        simd_store_u32x4_slice(vector, &mut vector_output[offset..offset + 4]);
+        scalar_store_u32x4_slice(scalar, &mut scalar_output[offset..]);
+        simd_store_u32x4_slice(vector, &mut vector_output[offset..]);
         assert_eq!(scalar_output, vector_output);
         assert!(
             scalar_output[..offset]
@@ -164,15 +164,15 @@ fn main() {
     for offset in 0..16 {
         let mut source = [0_u8; 32];
         source[offset..offset + 16].copy_from_slice(&source8);
-        let input = &source[offset..offset + 16];
+        let input = &source[offset..];
         let scalar = scalar_load_u8x16_slice(input);
         let vector = simd_load_u8x16_slice(input);
         assert_eq!(scalar, vector.to_array());
 
         let mut scalar_output = [0xa5_u8; 32];
         let mut vector_output = [0xa5_u8; 32];
-        scalar_store_u8x16_slice(scalar, &mut scalar_output[offset..offset + 16]);
-        simd_store_u8x16_slice(vector, &mut vector_output[offset..offset + 16]);
+        scalar_store_u8x16_slice(scalar, &mut scalar_output[offset..]);
+        simd_store_u8x16_slice(vector, &mut vector_output[offset..]);
         assert_eq!(scalar_output, vector_output);
         assert!(scalar_output[..offset].iter().all(|value| *value == 0xa5));
         assert!(
