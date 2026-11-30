@@ -1,2 +1,10 @@
 [build.env]
 passthrough = ["PROPTEST_CASES"]
+
+# These targets do not ship prebuilt rust-std components for the pinned
+# nightly. Build their standard libraries from the rust-src component instead.
+[target.mips-unknown-linux-gnu]
+build-std = ["core", "alloc", "std"]
+
+[target.mips64-unknown-linux-gnuabi64]
+build-std = ["core", "alloc", "std"]

@@ -1313,10 +1313,10 @@ macro_rules! impl_signed_tests {
                     let expected: [Scalar; LANES] =
                         core::array::from_fn(|lane| lhs[lane].wrapping_rem(rhs[lane]));
 
-                    assert_eq!(
-                        Vector::<LANES>::from_array(lhs) % Vector::<LANES>::from_array(rhs),
-                        Vector::<LANES>::from_array(expected),
-                    );
+                    let actual = (Vector::<LANES>::from_array(lhs)
+                        % Vector::<LANES>::from_array(rhs))
+                        .to_array();
+                    assert_eq!(actual, expected);
                 }
             }
 

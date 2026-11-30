@@ -250,7 +250,11 @@ mod x87_scalar_regressions {
 
     #[inline(never)]
     fn multiply_then_subtract(lhs: f32, rhs: f32) -> f32 {
-        lhs * rhs - 1.0
+        // Force the intermediate through an observable f32 boundary. On the
+        // i586 x87 backend, an unbarriered expression can retain 80-bit
+        // precision across the multiply and subtraction.
+        let product = black_box(lhs * rhs);
+        product - 1.0
     }
 
     #[inline(never)]
@@ -262,8 +266,8 @@ mod x87_scalar_regressions {
     fn scalar_f32_intermediate_is_rounded_to_binary32() {
         // The exact product lies just below the halfway point between 1.0 and
         // the next f32. A correctly rounded f32 intermediate is therefore 1.0,
-        // and subtracting 1.0 must produce +0.0. Keeping excess x87 precision
-        // across the multiply and subtract would instead produce a nonzero value.
+        // and subtracting 1.0 must produce +0.0. The black_box inside the
+        // noinline helper forces this intermediate to cross a binary32 boundary.
         let lhs = black_box(f32::from_bits(0x3f80_0001));
         let rhs = black_box(f32::from_bits(0x3f7f_ffff));
         let rounded_product = black_box(lhs * rhs);

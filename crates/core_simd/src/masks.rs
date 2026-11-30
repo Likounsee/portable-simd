@@ -213,11 +213,13 @@ where
     /// Converts an array of bools to a SIMD mask.
     #[inline]
     pub fn from_array(array: [bool; N]) -> Self {
-        // Construct the mask in its final lane type. Casting an i8 mask to a
-        // wider mask element can produce invalid lanes on some targets.
+        // Construct the mask directly in its final lane type. Every lane is
+        // exactly T::TRUE or T::FALSE, so the representation invariant is
+        // established by construction; routing through from_simd_unchecked
+        // would redundantly re-check it with SIMD instructions (which are
+        // miscompiled for four byte lanes on some LoongArch toolchains).
         let lanes = array.map(|value| if value { T::TRUE } else { T::FALSE });
-        // SAFETY: every lane is exactly T::TRUE or T::FALSE.
-        unsafe { Mask::from_simd_unchecked(Simd::from_array(lanes)) }
+        Self(Simd::from_array(lanes))
     }
 
     /// Converts a SIMD mask to an array of bools.

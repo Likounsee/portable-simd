@@ -985,19 +985,29 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shl(self, rhs: Self) -> Self {
-                // Preserve scalar `as u32` shift-count semantics before using
-                // the vector shift. The safety contract guarantees every converted
-                // count is in range, so no lane can produce an invalid shift.
-                let shift = rhs.cast::<u32>().cast::<$ty>();
+                // Only 64-bit lane counts need truncation to u32 to match
+                // scalar shift semantics. For smaller lanes the conversion is
+                // an identity, and materializing it as two SIMD casts can
+                // miscompile odd-sized WASM vectors.
+                let shift = if <$ty>::BITS == 64 {
+                    rhs.cast::<u32>().cast::<$ty>()
+                } else {
+                    rhs
+                };
                 self << shift
             }
 
             #[inline]
             unsafe fn unchecked_shr(self, rhs: Self) -> Self {
-                // Preserve scalar `as u32` shift-count semantics before using
-                // the vector shift. The safety contract guarantees every converted
-                // count is in range, so no lane can produce an invalid shift.
-                let shift = rhs.cast::<u32>().cast::<$ty>();
+                // Only 64-bit lane counts need truncation to u32 to match
+                // scalar shift semantics. For smaller lanes the conversion is
+                // an identity, and materializing it as two SIMD casts can
+                // miscompile odd-sized WASM vectors.
+                let shift = if <$ty>::BITS == 64 {
+                    rhs.cast::<u32>().cast::<$ty>()
+                } else {
+                    rhs
+                };
                 self >> shift
             }
 
