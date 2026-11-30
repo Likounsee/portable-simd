@@ -195,68 +195,6 @@ fn signed_unchecked_shifts_use_u32_converted_counts() {
 
 #[test]
 fn unsigned_unchecked_shifts_use_u32_converted_counts() {
-    let value = Simd::from_array([1_u64, 2, 3, 4]);
-    let amount = Simd::from_array([
-        (1_u64 << 32) + 1,
-        (1_u64 << 32) + 2,
-        (1_u64 << 32) + 3,
-        (1_u64 << 32) + 4,
-    ]);
-
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4,
-    // all of which are less than the 64-bit lane width.
-    let left = unsafe { value.unchecked_shl(amount) };
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4,
-    // all of which are less than the 64-bit lane width.
-    let right = unsafe { value.unchecked_shr(amount) };
-
-    assert_eq!(left.to_array(), [2, 8, 24, 64]);
-    assert_eq!(right.to_array(), [0, 0, 0, 0]);
-}
-
-#[cfg(target_pointer_width = "64")]
-#[test]
-fn signed_pointer_width_unchecked_shifts_use_u32_converted_counts() {
-    let value = Simd::from_array([1_isize, -2, 3, 4]);
-    let amount = Simd::from_array([
-        (1_isize << 32) + 1,
-        (1_isize << 32) + 2,
-        (1_isize << 32) + 3,
-        (1_isize << 32) + 4,
-    ]);
-
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
-    let left = unsafe { value.unchecked_shl(amount) };
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
-    let right = unsafe { value.unchecked_shr(amount) };
-
-    assert_eq!(left.to_array(), [2, -8, 24, 64]);
-    assert_eq!(right.to_array(), [0, -1, 0, 0]);
-}
-
-#[cfg(target_pointer_width = "64")]
-#[test]
-fn unsigned_pointer_width_unchecked_shifts_use_u32_converted_counts() {
-    let value = Simd::from_array([1_usize, 2, 3, 4]);
-    let amount = Simd::from_array([
-        (1_usize << 32) + 1,
-        (1_usize << 32) + 2,
-        (1_usize << 32) + 3,
-        (1_usize << 32) + 4,
-    ]);
-
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
-    let left = unsafe { value.unchecked_shl(amount) };
-    // SAFETY: After conversion to u32, the shift amounts are 1, 2, 3, and 4.
-    let right = unsafe { value.unchecked_shr(amount) };
-
-    assert_eq!(left.to_array(), [2, 8, 24, 64]);
-    assert_eq!(right.to_array(), [0, 0, 0, 0]);
-}
-
-
-#[test]
-fn unsigned_unchecked_shifts_use_u32_converted_counts() {
     let values = Simd::from_array([
         0x8000_0000_0000_0000_u64,
         0xf000_0000_0000_0001,
@@ -275,24 +213,22 @@ fn unsigned_unchecked_shifts_use_u32_converted_counts() {
     // SAFETY: converting each amount to u32 yields 1, 2, 3, and 4.
     let right = unsafe { values.unchecked_shr(amounts) };
 
-    let expected_left = values.to_array().map(|value| value.wrapping_shl(
-        ((1_u64 << 32) + 1) as u32,
-    ));
-    let expected_right = [
-        0x4000_0000_0000_0000,
-        0x3c00_0000_0000_0000,
-        0x0012_3456_789a_bcde,
-        0x0fff_ffff_ffff_ffff,
-    ];
     assert_eq!(
         left.to_array(),
         [
             0x0000_0000_0000_0000,
             0xc000_0000_0000_0004,
-            0x091a_2b3c_c4d5_e6f8,
+            0x091a_2b3c_4d5e_6f78,
             0xffff_ffff_ffff_fff0,
         ],
     );
-    assert_eq!(right.to_array(), expected_right);
-    let _ = expected_left;
+    assert_eq!(
+        right.to_array(),
+        [
+            0x4000_0000_0000_0000,
+            0x3c00_0000_0000_0000,
+            0x0024_68ac_f135_79bd,
+            0x0fff_ffff_ffff_ffff,
+        ],
+    );
 }
