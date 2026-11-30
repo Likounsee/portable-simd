@@ -13,7 +13,9 @@ use crate::simd::{Mask, Simd};
 /// Equivalent to calling [`core::ptr::without_provenance`] on each element.
 #[inline]
 pub fn without_provenance<T, const N: usize>(addr: Simd<usize, N>) -> Simd<*const T, N> {
-    Simd::from_array(addr.to_array().map(core::ptr::without_provenance::<T>))
+    Simd::from_array(core::array::from_fn(|lane| {
+        core::ptr::without_provenance::<T>(addr.as_array()[lane])
+    }))
 }
 
 /// Creates mutable pointers with the given addresses and no provenance.
@@ -21,7 +23,9 @@ pub fn without_provenance<T, const N: usize>(addr: Simd<usize, N>) -> Simd<*cons
 /// Equivalent to calling [`core::ptr::without_provenance_mut`] on each element.
 #[inline]
 pub fn without_provenance_mut<T, const N: usize>(addr: Simd<usize, N>) -> Simd<*mut T, N> {
-    Simd::from_array(addr.to_array().map(core::ptr::without_provenance_mut::<T>))
+    Simd::from_array(core::array::from_fn(|lane| {
+        core::ptr::without_provenance_mut::<T>(addr.as_array()[lane])
+    }))
 }
 
 /// Converts addresses back to pointers, picking up some previously "exposed" provenance.
@@ -108,7 +112,10 @@ pub unsafe fn simd_ptr_matches<T, const N: usize>(
     pointers: Simd<*const T, N>,
     mut predicate: impl FnMut(&T) -> bool,
 ) -> Mask<isize, N> {
-    let pointers = pointers.to_array();
+    // Borrow the packed SIMD storage instead of materializing a large array.
+    // Large repr(simd) vectors have exposed backend miscompilations when copied
+    // through `to_array()` in optimized builds.
+    let pointers = pointers.as_array();
     let matches = core::array::from_fn(|lane| {
         // SAFETY: the caller guarantees every pointer is valid for a shared read.
         predicate(unsafe { &*pointers[lane] })
