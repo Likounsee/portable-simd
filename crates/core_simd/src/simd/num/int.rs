@@ -995,11 +995,13 @@ macro_rules! impl_trait {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        // Keep this genuinely scalar. LLVM otherwise re-vectorizes
-                        // the fallback into the same unsupported/miscompiled
-                        // variable-shift sequence that this branch avoids.
-                        core::hint::black_box(values[lane])
-                            .wrapping_shl(core::hint::black_box(shifts[lane] as u32))
+                        // Widen before shifting: the WASM backend also miscompiles
+                        // some scalar u8/u16 wrapping shifts after integer promotion.
+                        // The safety contract guarantees shift < lane width, so a
+                        // u128 shift followed by truncation is exactly the lane result.
+                        let value = core::hint::black_box(values[lane]);
+                        let shift = core::hint::black_box(shifts[lane] as u32);
+                        ((value as u128) << shift) as $ty
                     }));
                 }
 
@@ -1022,9 +1024,15 @@ macro_rules! impl_trait {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        // Prevent LLVM from re-vectorizing this scalar fallback.
-                        core::hint::black_box(values[lane])
-                            .wrapping_shr(core::hint::black_box(shifts[lane] as u32))
+                        // Widen before shifting to avoid narrow-lane WASM lowering
+                        // bugs. Preserve arithmetic right shift for signed lanes.
+                        let value = core::hint::black_box(values[lane]);
+                        let shift = core::hint::black_box(shifts[lane] as u32);
+                        if <$ty>::MIN < 0 {
+                            ((value as i128) >> shift) as $ty
+                        } else {
+                            ((value as u128) >> shift) as $ty
+                        }
                     }));
                 }
 
