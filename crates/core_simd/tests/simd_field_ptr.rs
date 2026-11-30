@@ -293,3 +293,38 @@ fn test_64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
     assert_eq!(const_rebased.addr().as_array(), &new_addresses);
     assert_eq!(mutable_rebased.addr().as_array(), &new_addresses);
 }
+
+#[test]
+fn packed_field_projection_supports_explicit_unaligned_access() {
+    #[repr(C, packed)]
+    struct PackedRecord {
+        tag: u8,
+        value: u32,
+    }
+
+    let mut records = [
+        PackedRecord { tag: 1, value: 11 },
+        PackedRecord { tag: 2, value: 22 },
+        PackedRecord { tag: 3, value: 33 },
+        PackedRecord { tag: 4, value: 44 },
+    ];
+    let pointers = Simd::<*mut PackedRecord, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of_mut!(records[lane])
+    }));
+    let fields: Simd<*mut u32, 4> = simd_field_ptr!(pointers, PackedRecord, value);
+    let fields = fields.to_array();
+
+    assert!(fields.iter().all(|pointer| (*pointer as usize) % core::mem::align_of::<u32>() != 0));
+
+    // SAFETY: each field pointer is valid but potentially unaligned; use the
+    // unaligned pointer operations explicitly as required for packed fields.
+    let before = unsafe { fields.map(|pointer| pointer.read_unaligned()) };
+    assert_eq!(before, [11, 22, 33, 44]);
+
+    for (lane, pointer) in fields.into_iter().enumerate() {
+        // SAFETY: the pointer addresses the corresponding live packed field.
+        unsafe { pointer.write_unaligned((lane as u32 + 1) * 100) };
+    }
+
+    assert_eq!(records.map(|record| record.value), [100, 200, 300, 400]);
+}
