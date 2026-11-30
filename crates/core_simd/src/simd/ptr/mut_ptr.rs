@@ -103,13 +103,13 @@ impl<T, const N: usize> SimdMutPtr for Simd<*mut T, N> {
         // Use the scalar strict-provenance API rather than transmuting a vector
         // of pointers. The scalar method guarantees that reading an address does
         // not expose pointer provenance.
-        Simd::from_array(self.to_array().map(|pointer| pointer.addr()))
+        Simd::from_array(core::array::from_fn(|lane| self.as_array()[lane].addr()))
     }
 
     #[inline]
     fn with_addr(self, addr: Self::Usize) -> Self {
-        let pointers = self.to_array();
-        let addresses = addr.to_array();
+        let pointers = self.as_array();
+        let addresses = addr.as_array();
         Simd::from_array(core::array::from_fn(|lane| {
             pointers[lane].with_addr(addresses[lane])
         }))
