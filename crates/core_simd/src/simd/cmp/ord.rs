@@ -229,8 +229,10 @@ where
 {
     // LoongArch LLVM code generation miscompiles bitwise operations on
     // four-lane byte masks. Rebuild the result from their scalar lane values.
-    let lhs = core::array::from_fn::<_, N, _>(|lane| T::eq(lhs.to_simd().get(lane), T::TRUE));
-    let rhs = core::array::from_fn::<_, N, _>(|lane| T::eq(rhs.to_simd().get(lane), T::TRUE));
+    // Use the mask's array view rather than SIMD lane extraction. The
+    // latter is miscompiled by affected LoongArch LLVM toolchains for i8x4.
+    let lhs = lhs.to_array();
+    let rhs = rhs.to_array();
     let values = core::array::from_fn(|lane| match OP {
         0 => !lhs[lane] && rhs[lane],
         1 => !lhs[lane] || rhs[lane],
