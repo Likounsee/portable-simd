@@ -54,7 +54,6 @@ fn matches_niche_optimized_option_values_without_layout_assumptions() {
     assert_eq!(some.to_array(), [false, true, false, true]);
 }
 
-
 #[test]
 fn matches_all_64_pointer_lanes_in_order() {
     let values: [u32; 64] = core::array::from_fn(|lane| lane as u32);
