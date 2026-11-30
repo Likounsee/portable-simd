@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["with_exposed_provenance","with_exposed_provenance_mut","without_provenance","without_provenance_mut"],"macro":[["simd_field_ptr",1]],"trait":["SimdConstPtr","SimdMutPtr"]};
+window.SIDEBAR_ITEMS = {"fn":["simd_ptr_matches","with_exposed_provenance","with_exposed_provenance_mut","without_provenance","without_provenance_mut"],"macro":[["simd_field_ptr",1]],"trait":["SimdConstPtr","SimdMutPtr"]};
