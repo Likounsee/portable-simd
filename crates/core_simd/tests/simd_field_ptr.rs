@@ -332,3 +332,43 @@ fn packed_field_projection_supports_explicit_unaligned_access() {
 
     assert_eq!(records.map(|record| record.value), [100, 200, 300, 400]);
 }
+
+
+#[test]
+fn projects_enum_variant_fields_only_for_matching_lanes() {
+    enum Message {
+        Number { value: u32 },
+        Bytes([u8; 8]),
+    }
+
+    let messages = [
+        Message::Number { value: 11 },
+        Message::Bytes([1, 2, 3, 4, 5, 6, 7, 8]),
+        Message::Number { value: 33 },
+        Message::Bytes([8, 7, 6, 5, 4, 3, 2, 1]),
+    ];
+    let pointers = Simd::<*const Message, 4>::from_array(
+        core::array::from_fn(|lane| core::ptr::addr_of!(messages[lane])),
+    );
+
+    // SAFETY: every pointer addresses a live, initialized Message.
+    let number_lanes = unsafe {
+        simd_ptr_matches(pointers, |message| matches!(message, Message::Number { .. }))
+    };
+    let number_fields: Simd<*const u32, 4> =
+        simd_field_ptr!(pointers, Message, Number.value);
+    let number_lanes = number_lanes.to_array();
+    let number_fields = number_fields.to_array();
+
+    // Only dereference projected pointers for lanes whose variant matches.
+    let values = core::array::from_fn(|lane| {
+        if number_lanes[lane] {
+            // SAFETY: the matching lane contains Message::Number, so the
+            // projected pointer addresses its initialized u32 field.
+            Some(unsafe { *number_fields[lane] })
+        } else {
+            None
+        }
+    });
+    assert_eq!(values, [Some(11), None, Some(33), None]);
+}
