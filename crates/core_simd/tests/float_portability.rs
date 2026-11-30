@@ -145,12 +145,36 @@ macro_rules! float_portability_tests {
                         let expected_negative =
                             random_bits.map(|bits| bits & $sign_mask != 0);
 
-                        assert_eq!(random_values.is_nan().to_array(), expected_nan, "random NaN classification");
-                        assert_eq!(random_values.is_infinite().to_array(), expected_infinite, "random infinity classification");
-                        assert_eq!(random_values.is_finite().to_array(), expected_finite, "random finite classification");
-                        assert_eq!(random_values.is_normal().to_array(), expected_normal, "random normal classification");
-                        assert_eq!(random_values.is_subnormal().to_array(), expected_subnormal, "random subnormal classification");
-                        assert_eq!(random_values.to_mask().to_array(), expected_nonzero, "random nonzero mask");
+                        assert_eq!(
+                            random_values.is_nan().to_array(),
+                            expected_nan,
+                            "random NaN classification"
+                        );
+                        assert_eq!(
+                            random_values.is_infinite().to_array(),
+                            expected_infinite,
+                            "random infinity classification"
+                        );
+                        assert_eq!(
+                            random_values.is_finite().to_array(),
+                            expected_finite,
+                            "random finite classification"
+                        );
+                        assert_eq!(
+                            random_values.is_normal().to_array(),
+                            expected_normal,
+                            "random normal classification"
+                        );
+                        assert_eq!(
+                            random_values.is_subnormal().to_array(),
+                            expected_subnormal,
+                            "random subnormal classification"
+                        );
+                        assert_eq!(
+                            random_values.to_mask().to_array(),
+                            expected_nonzero,
+                            "random nonzero mask"
+                        );
                         assert_eq!(
                             random_values.is_sign_negative().to_array(),
                             expected_negative,
