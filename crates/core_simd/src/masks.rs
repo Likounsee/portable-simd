@@ -253,6 +253,7 @@ where
     /// This avoids vectorized mask conversion on targets with broken lowering
     /// for narrow SIMD masks. It is intentionally crate-private and is only
     /// used by target-specific scalar fallbacks.
+    #[cfg(target_arch = "loongarch64")]
     #[inline(never)]
     pub(crate) fn to_array_scalar(self) -> [bool; N] {
         let lanes = self.0.as_array();
