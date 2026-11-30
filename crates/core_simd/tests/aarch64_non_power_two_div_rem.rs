@@ -83,6 +83,19 @@ macro_rules! signed_non_power_of_two_tests {
                     check::<7>(rotation);
                 }
             }
+
+            #[test]
+            fn larger_non_power_of_two_shapes() {
+                for rotation in 0..5 {
+                    check::<9>(rotation);
+                    check::<15>(rotation);
+                    check::<17>(rotation);
+                    check::<31>(rotation);
+                    check::<33>(rotation);
+                    check::<47>(rotation);
+                    check::<63>(rotation);
+                }
+            }
         }
     };
 }
@@ -225,6 +238,17 @@ macro_rules! signed_raw_operator_tests {
             #[test]
             fn seven_lanes() {
                 check::<7>();
+            }
+
+            #[test]
+            fn larger_non_power_of_two_shapes() {
+                check::<9>();
+                check::<15>();
+                check::<17>();
+                check::<31>();
+                check::<33>();
+                check::<47>();
+                check::<63>();
             }
         }
     };
@@ -377,6 +401,17 @@ macro_rules! signed_randomized_non_power_of_two_tests {
             #[test]
             fn randomized_seven_lanes() {
                 check::<7>();
+            }
+
+            #[test]
+            fn randomized_larger_non_power_of_two_shapes() {
+                check::<9>();
+                check::<15>();
+                check::<17>();
+                check::<31>();
+                check::<33>();
+                check::<47>();
+                check::<63>();
             }
         }
     };
