@@ -1039,3 +1039,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Upstream #343 asks for codegen tests that prove array/slice load/store paths lower to LLVM vector load/store instructions. The issue-specific probe and runtime boundary/canary matrix now cover fixed and dynamic slices, full-width and odd-width shapes, and all offsets/short tails.
 - Archived x86-64, AArch64 and WASM artifacts confirm vector loads/stores for the full-width 128-bit cases; odd-width shapes intentionally use bounded scalar or split sequences to avoid overreads. The CI artifact naming bug was fixed and the quality/codegen job passed with all eight cross-target files present.
 - #343 is therefore DONE for its stated codegen-test scope; no broad performance claim is made without timing measurements.
+
+## 2026-11-30 — Complete enum pointer projection API on main
+
+- Extended simd_field_ptr! to accept complete field paths, including enum variant fields using the nightly offset_of_enum feature. The macro still evaluates its base expression once and uses wrapping pointer arithmetic; the API documentation explicitly requires variant matching before dereferencing projected enum fields.
+- Added a regression test that uses simd_ptr_matches to build a per-lane Message::Number mask and dereferences only those projected fields. The generic matcher was already available from the prelude; the test now imports it explicitly.
+- This completes the functional struct/enum pointer-projection path without relying on enum discriminant layout or niche assumptions. Direct vectorized discriminant extraction is intentionally not introduced; the safe generic predicate remains scalar per lane.
+- The current full CI run 46515754710 includes this test, Miri partitions, WASM and Cross targets. At the last check it had no failures, with 10 jobs successful, 19 in progress and 40 queued; it is not yet a full pass. Keep #459 PARTIAL until the complete runtime/Miri matrix finishes.
