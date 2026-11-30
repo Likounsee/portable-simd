@@ -424,9 +424,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-x86-${{ matrix.target }}-${{ matrix.target_feature }}-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-x86-${{ matrix.target }}-${{ matrix.cache_feature || matrix.target_feature }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-x86-${{ matrix.target }}-${{ matrix.target_feature }}-
+            ${{ runner.os }}-cargo-x86-${{ matrix.target }}-${{ matrix.cache_feature || matrix.target_feature }}-
 
       # Keep downloaded crates warm, but compile native-feature artifacts fresh
       # on every runner so AVX/AVX-512 capabilities cannot leak across hosts.
@@ -637,8 +637,9 @@ jobs:
           # Fails due to QEMU floating point errors, probably handling subnormals incorrectly.
           # This target is somewhat redundant, since ppc64le has altivec as well.
           # - { target: powerpc-unknown-linux-gnu, target_feature: "+altivec" }
-          # We should test this, but cross currently can't run it
-          # - { target: riscv64gc-unknown-linux-gnu, target_feature: "+v,+zvl128b" }
+          # Exercise the RISC-V Vector extension under QEMU. Use a
+          # comma-free cache key alias because GitHub cache keys reject commas.
+          - { target: riscv64gc-unknown-linux-gnu, target_feature: "+v,+zvl128b", cache_feature: "v-zvl128b" }
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -661,9 +662,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-cross-${{ matrix.target }}-${{ matrix.target_feature }}-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-cross-${{ matrix.target }}-${{ matrix.cache_feature || matrix.target_feature }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-cross-${{ matrix.target }}-${{ matrix.target_feature }}-
+            ${{ runner.os }}-cargo-cross-${{ matrix.target }}-${{ matrix.cache_feature || matrix.target_feature }}-
       - name: Setup Rust
         run: |
           case "${TARGET}" in
@@ -686,7 +687,7 @@ jobs:
       - name: Configure Emulated CPUs
         run: |
           echo "CARGO_TARGET_POWERPC_UNKNOWN_LINUX_GNU_RUNNER=qemu-ppc -cpu e600" >> $GITHUB_ENV
-          # echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_RUNNER=qemu-riscv64 -cpu rv64,zba=true,zbb=true,v=true,vlen=256,vext_spec=v1.0" >> $GITHUB_ENV
+          echo "CARGO_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_RUNNER=qemu-riscv64 -cpu rv64,zba=true,zbb=true,v=true,vlen=256,vext_spec=v1.0" >> $GITHUB_ENV
 
       - name: Configure RUSTFLAGS
         shell: bash
