@@ -80,3 +80,48 @@ fn matches_all_64_pointer_lanes_in_order() {
         core::array::from_fn(|lane| lane % 3 == 0),
     );
 }
+
+mod all_lane_counts {
+    use super::*;
+
+    test_helpers::test_lanes! {
+        fn enum_pattern_matching_covers_every_supported_lane_count<const LANES: usize>() {
+            let messages: [Message; LANES] = core::array::from_fn(|lane| match lane % 3 {
+                0 => Message::Empty,
+                1 => Message::Number(lane as u32),
+                _ => Message::Text("payload"),
+            });
+            let pointers = Simd::<*const Message, LANES>::from_array(
+                core::array::from_fn(|lane| core::ptr::addr_of!(messages[lane])),
+            );
+
+            // SAFETY: every lane points to a live, initialized Message.
+            let numbers = unsafe {
+                simd_ptr_matches(pointers, |message| matches!(message, Message::Number(_)))
+            };
+            assert_eq!(
+                numbers.to_array(),
+                core::array::from_fn(|lane| lane % 3 == 1),
+                "LANES={LANES}",
+            );
+        }
+    }
+}
+
+#[test]
+fn matching_allows_repeated_shared_pointers() {
+    let value = 42_u32;
+    let pointers = Simd::<*const u32, 64>::splat(&value);
+    let mut calls = 0;
+
+    // SAFETY: all lanes point to the same live value; shared aliasing is valid.
+    let matches = unsafe {
+        simd_ptr_matches(pointers, |value| {
+            calls += 1;
+            *value == 42
+        })
+    };
+
+    assert_eq!(calls, 64);
+    assert_eq!(matches.to_array(), [true; 64]);
+}
