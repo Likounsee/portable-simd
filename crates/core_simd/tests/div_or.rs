@@ -811,6 +811,7 @@ macro_rules! zero_divisor_operator_tests {
             use super::*;
 
             #[test]
+            #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
             #[should_panic(expected = "attempt to divide by zero")]
             fn division_operator_rejects_zero() {
                 let lhs = Simd::<$ty, 3>::splat(1);
@@ -819,6 +820,7 @@ macro_rules! zero_divisor_operator_tests {
             }
 
             #[test]
+            #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
             #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
             fn remainder_operator_rejects_zero() {
                 let lhs = Simd::<$ty, 3>::splat(1);
@@ -829,6 +831,7 @@ macro_rules! zero_divisor_operator_tests {
             // Four lanes exercise the power-of-two path that reaches the SIMD
             // intrinsic after the vector-wide zero-divisor guard.
             #[test]
+            #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
             #[should_panic(expected = "attempt to divide by zero")]
             fn division_operator_rejects_zero_in_power_of_two_vector() {
                 let lhs = Simd::<$ty, 4>::splat(1);
@@ -837,6 +840,7 @@ macro_rules! zero_divisor_operator_tests {
             }
 
             #[test]
+            #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
             #[should_panic(expected = "attempt to calculate the remainder with a divisor of zero")]
             fn remainder_operator_rejects_zero_in_power_of_two_vector() {
                 let lhs = Simd::<$ty, 4>::splat(1);
@@ -849,6 +853,9 @@ macro_rules! zero_divisor_operator_tests {
 
 mod zero_divisor_operators {
     use super::*;
+
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
     zero_divisor_operator_tests!(signed_i8, i8);
     zero_divisor_operator_tests!(signed_i16, i16);
