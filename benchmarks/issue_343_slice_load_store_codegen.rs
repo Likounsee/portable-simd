@@ -115,52 +115,94 @@ macro_rules! slice_probe {
 }
 
 slice_probe!(
-    u8, 16, u8x16,
-    scalar_load_u8x16, simd_load_u8x16,
-    scalar_store_u8x16, simd_store_u8x16,
-    scalar_load_u8x16_slice, simd_load_u8x16_slice,
-    scalar_store_u8x16_slice, simd_store_u8x16_slice,
-    check_u8x16, 0xa5
+    u8,
+    16,
+    u8x16,
+    scalar_load_u8x16,
+    simd_load_u8x16,
+    scalar_store_u8x16,
+    simd_store_u8x16,
+    scalar_load_u8x16_slice,
+    simd_load_u8x16_slice,
+    scalar_store_u8x16_slice,
+    simd_store_u8x16_slice,
+    check_u8x16,
+    0xa5
 );
 slice_probe!(
-    u16, 8, u16x8,
-    scalar_load_u16x8, simd_load_u16x8,
-    scalar_store_u16x8, simd_store_u16x8,
-    scalar_load_u16x8_slice, simd_load_u16x8_slice,
-    scalar_store_u16x8_slice, simd_store_u16x8_slice,
-    check_u16x8, 0xa55a
+    u16,
+    8,
+    u16x8,
+    scalar_load_u16x8,
+    simd_load_u16x8,
+    scalar_store_u16x8,
+    simd_store_u16x8,
+    scalar_load_u16x8_slice,
+    simd_load_u16x8_slice,
+    scalar_store_u16x8_slice,
+    simd_store_u16x8_slice,
+    check_u16x8,
+    0xa55a
 );
 slice_probe!(
-    u32, 4, u32x4,
-    scalar_load_u32x4, simd_load_u32x4,
-    scalar_store_u32x4, simd_store_u32x4,
-    scalar_load_u32x4_slice, simd_load_u32x4_slice,
-    scalar_store_u32x4_slice, simd_store_u32x4_slice,
-    check_u32x4, 0xdead_beef
+    u32,
+    4,
+    u32x4,
+    scalar_load_u32x4,
+    simd_load_u32x4,
+    scalar_store_u32x4,
+    simd_store_u32x4,
+    scalar_load_u32x4_slice,
+    simd_load_u32x4_slice,
+    scalar_store_u32x4_slice,
+    simd_store_u32x4_slice,
+    check_u32x4,
+    0xdead_beef
 );
 slice_probe!(
-    u32, 3, u32x3,
-    scalar_load_u32x3, simd_load_u32x3,
-    scalar_store_u32x3, simd_store_u32x3,
-    scalar_load_u32x3_slice, simd_load_u32x3_slice,
-    scalar_store_u32x3_slice, simd_store_u32x3_slice,
-    check_u32x3, 0xdead_beef
+    u32,
+    3,
+    u32x3,
+    scalar_load_u32x3,
+    simd_load_u32x3,
+    scalar_store_u32x3,
+    simd_store_u32x3,
+    scalar_load_u32x3_slice,
+    simd_load_u32x3_slice,
+    scalar_store_u32x3_slice,
+    simd_store_u32x3_slice,
+    check_u32x3,
+    0xdead_beef
 );
 slice_probe!(
-    u64, 2, u64x2,
-    scalar_load_u64x2, simd_load_u64x2,
-    scalar_store_u64x2, simd_store_u64x2,
-    scalar_load_u64x2_slice, simd_load_u64x2_slice,
-    scalar_store_u64x2_slice, simd_store_u64x2_slice,
-    check_u64x2, 0xdead_beef_dead_beef
+    u64,
+    2,
+    u64x2,
+    scalar_load_u64x2,
+    simd_load_u64x2,
+    scalar_store_u64x2,
+    simd_store_u64x2,
+    scalar_load_u64x2_slice,
+    simd_load_u64x2_slice,
+    scalar_store_u64x2_slice,
+    simd_store_u64x2_slice,
+    check_u64x2,
+    0xdead_beef_dead_beef
 );
 slice_probe!(
-    i32, 7, i32x7,
-    scalar_load_i32x7, simd_load_i32x7,
-    scalar_store_i32x7, simd_store_i32x7,
-    scalar_load_i32x7_slice, simd_load_i32x7_slice,
-    scalar_store_i32x7_slice, simd_store_i32x7_slice,
-    check_i32x7, -0x1234_567
+    i32,
+    7,
+    i32x7,
+    scalar_load_i32x7,
+    simd_load_i32x7,
+    scalar_store_i32x7,
+    simd_store_i32x7,
+    scalar_load_i32x7_slice,
+    simd_load_i32x7_slice,
+    scalar_store_i32x7_slice,
+    simd_store_i32x7_slice,
+    check_i32x7,
+    -0x1234_567
 );
 
 fn main() {
