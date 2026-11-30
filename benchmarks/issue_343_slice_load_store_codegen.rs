@@ -148,8 +148,16 @@ fn main() {
         scalar_store_u32x4_slice(scalar, &mut scalar_output[offset..offset + 4]);
         simd_store_u32x4_slice(vector, &mut vector_output[offset..offset + 4]);
         assert_eq!(scalar_output, vector_output);
-        assert!(scalar_output[..offset].iter().all(|value| *value == 0xdead_beef));
-        assert!(scalar_output[offset + 4..].iter().all(|value| *value == 0xdead_beef));
+        assert!(
+            scalar_output[..offset]
+                .iter()
+                .all(|value| *value == 0xdead_beef)
+        );
+        assert!(
+            scalar_output[offset + 4..]
+                .iter()
+                .all(|value| *value == 0xdead_beef)
+        );
     }
 
     // Exercise every byte offset modulo a 16-byte vector register.
@@ -167,6 +175,10 @@ fn main() {
         simd_store_u8x16_slice(vector, &mut vector_output[offset..offset + 16]);
         assert_eq!(scalar_output, vector_output);
         assert!(scalar_output[..offset].iter().all(|value| *value == 0xa5));
-        assert!(scalar_output[offset + 16..].iter().all(|value| *value == 0xa5));
+        assert!(
+            scalar_output[offset + 16..]
+                .iter()
+                .all(|value| *value == 0xa5)
+        );
     }
 }
