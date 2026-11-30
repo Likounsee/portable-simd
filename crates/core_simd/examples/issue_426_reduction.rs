@@ -148,9 +148,7 @@ fn measure(label: &str, data: &[f32], operation: impl Fn(&[f32]) -> f32) {
     let median = samples[BENCH_SAMPLES / 2];
     let ns_per_record = median.as_secs_f64() * 1.0e9 / records as f64;
 
-    println!(
-        "{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}"
-    );
+    println!("{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}");
 }
 
 fn main() {
