@@ -983,3 +983,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Replaced that ineffective barrier with an explicit `f32 -> u32 bits -> f32` round trip, passing the integer bits through `black_box`. This requires the value to be materialized as binary32 before the next operation.
 - The regression now checks the intermediate's exact bits (`1.0f32`) and the subsequent result (`+0.0f32`) independently. This remains a test-only rounding boundary, not a claim that arbitrary x87 expressions are automatically rounded between operations.
 - The current CI run predates this correction; #39 remains PARTIAL until the updated i586 job and the broader architecture matrix pass.
+
+## 2026-11-30 — Add a layout-independent enum-pointer matching fallback (#459)
+
+- Added `simd_ptr_matches` to the pointer API and prelude. It evaluates a caller-supplied predicate once per lane in lane order and returns a `Mask<isize, N>`.
+- The helper is explicitly unsafe because every pointer must be non-null, aligned, initialized, and valid for a shared read. It does not inspect enum discriminants or assume any representation.
+- Added tests for ordinary data-carrying enum variants and `Option<NonNull<u8>>`, whose representation may use niche optimization. Both produce the expected lane masks using ordinary Rust pattern matching.
+- This closes the ergonomic gap for a scalar fallback, not the performance/API question of vectorized discriminant extraction. #459 remains PARTIAL.
+- CI has not yet validated this new helper; it is included in the next full run.

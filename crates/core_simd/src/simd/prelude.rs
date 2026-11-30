@@ -12,7 +12,7 @@ pub use super::{
     f16xN, f32xN, f64xN, i8xN, i16xN, i32xN, i64xN, isizexN, mask8xN, mask16xN, mask32xN, mask64xN,
     masksizexN,
     num::{SimdFloat, SimdInt, SimdUint},
-    ptr::{SimdConstPtr, SimdMutPtr},
+    ptr::{SimdConstPtr, SimdMutPtr, simd_ptr_matches},
     simd_swizzle, u8xN, u16xN, u32xN, u64xN, usizexN,
 };
 

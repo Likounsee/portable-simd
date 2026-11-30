@@ -6,7 +6,7 @@ mod mut_ptr;
 pub use const_ptr::*;
 pub use mut_ptr::*;
 
-use crate::simd::Simd;
+use crate::simd::{Mask, Simd};
 
 /// Creates pointers with the given addresses and no provenance.
 ///
@@ -73,4 +73,46 @@ macro_rules! simd_field_ptr {
             .wrapping_add($crate::simd::Simd::splat(__simd_field_offset))
             .cast()
     }};
+}
+
+
+/// Evaluates a predicate on each value referenced by a SIMD vector of pointers.
+///
+/// The predicate is called once per lane, in lane order, and its results are
+/// returned as a SIMD mask. This is a scalar fallback for operations such as
+/// enum pattern matching, where inspecting a discriminant as raw SIMD bits
+/// would rely on Rust enum layout or niche-optimization details.
+///
+/// # Safety
+///
+/// Every pointer must be non-null, correctly aligned, and point to a live,
+/// initialized value of type `T` for the duration of this call. Pointers may
+/// alias because this function only creates shared references.
+///
+/// # Examples
+///
+/// ```ignore
+/// enum Message {
+///     Empty,
+///     Number(u32),
+///     Text(&'static str),
+/// }
+///
+/// let numbers = unsafe {
+///     simd_ptr_matches(message_ptrs, |message| matches!(message, Message::Number(_)))
+/// };
+/// assert_eq!(numbers.to_array(), [false, true, false, true]);
+/// ```
+#[inline]
+#[must_use = "method returns a mask and does not mutate the original value"]
+pub unsafe fn simd_ptr_matches<T, const N: usize>(
+    pointers: Simd<*const T, N>,
+    mut predicate: impl FnMut(&T) -> bool,
+) -> Mask<isize, N> {
+    let pointers = pointers.to_array();
+    let matches = core::array::from_fn(|lane| {
+        // SAFETY: the caller guarantees every pointer is valid for a shared read.
+        predicate(unsafe { &*pointers[lane] })
+    });
+    Mask::from_array(matches)
 }
