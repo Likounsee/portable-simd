@@ -110,6 +110,85 @@ macro_rules! float_portability_tests {
                         }
                     }
 
+                    // Sample arbitrary IEEE bit patterns as well as the hand-picked
+                    // boundaries above. Derive expectations from integer fields so
+                    // flush-to-zero modes and NaN canonicalization cannot corrupt the oracle.
+                    let mut random_state = 0xd1b5_4a32_d192_ed03_u64;
+                    for _ in 0..32 {
+                        let random_bits: [$bits; LANES] = core::array::from_fn(|_| {
+                            random_state = random_state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            random_state as $bits
+                        });
+                        let random_values =
+                            Simd::<$float, LANES>::from_bits(Simd::from_array(random_bits));
+                        let expected_nan = random_bits.map(|bits| {
+                            let exponent = bits & $exp_mask;
+                            exponent == $exp_mask && bits & ($exp_mask - 1) != 0
+                        });
+                        let expected_infinite = random_bits.map(|bits| {
+                            bits & $exp_mask == $exp_mask && bits & ($exp_mask - 1) == 0
+                        });
+                        let expected_finite =
+                            random_bits.map(|bits| bits & $exp_mask != $exp_mask);
+                        let expected_normal = random_bits.map(|bits| {
+                            let exponent = bits & $exp_mask;
+                            exponent != 0 && exponent != $exp_mask
+                        });
+                        let expected_subnormal = random_bits.map(|bits| {
+                            let magnitude = bits & !$sign_mask;
+                            magnitude != 0 && magnitude & $exp_mask == 0
+                        });
+                        let expected_nonzero =
+                            random_bits.map(|bits| bits & !$sign_mask != 0);
+                        let expected_negative =
+                            random_bits.map(|bits| bits & $sign_mask != 0);
+
+                        assert_eq!(random_values.is_nan().to_array(), expected_nan);
+                        assert_eq!(random_values.is_infinite().to_array(), expected_infinite);
+                        assert_eq!(random_values.is_finite().to_array(), expected_finite);
+                        assert_eq!(random_values.is_normal().to_array(), expected_normal);
+                        assert_eq!(random_values.is_subnormal().to_array(), expected_subnormal);
+                        assert_eq!(random_values.to_mask().to_array(), expected_nonzero);
+                        assert_eq!(
+                            random_values.is_sign_negative().to_array(),
+                            expected_negative
+                        );
+                        assert_eq!(
+                            random_values.is_sign_positive().to_array(),
+                            expected_negative.map(|negative| !negative)
+                        );
+
+                        let abs_bits = random_values.abs().to_bits().to_array();
+                        for lane in 0..LANES {
+                            if expected_nan[lane] {
+                                assert!(<$float>::from_bits(abs_bits[lane]).is_nan());
+                                assert_eq!(abs_bits[lane] & $sign_mask, 0);
+                            } else {
+                                assert_eq!(abs_bits[lane], random_bits[lane] & !$sign_mask);
+                            }
+                        }
+
+                        let sign_bits: [$bits; LANES] = core::array::from_fn(|lane| {
+                            if lane % 2 == 0 { 0 } else { $sign_mask }
+                        });
+                        let signs =
+                            Simd::<$float, LANES>::from_bits(Simd::from_array(sign_bits));
+                        let copied_bits = random_values.copysign(signs).to_bits().to_array();
+                        for lane in 0..LANES {
+                            if expected_nan[lane] {
+                                assert!(<$float>::from_bits(copied_bits[lane]).is_nan());
+                            } else {
+                                assert_eq!(
+                                    copied_bits[lane],
+                                    (random_bits[lane] & !$sign_mask) | sign_bits[lane]
+                                );
+                            }
+                            assert_eq!(copied_bits[lane] & $sign_mask, sign_bits[lane]);
+                        }
+                    }
+
                     // Test every NaN encoding independently so even one-lane
                     // vectors exercise signaling/quiet NaNs, both signs, and
                     // payload variations (rather than relying on lane count).
