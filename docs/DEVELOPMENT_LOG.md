@@ -991,3 +991,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Added tests for ordinary data-carrying enum variants and `Option<NonNull<u8>>`, whose representation may use niche optimization. Both produce the expected lane masks using ordinary Rust pattern matching.
 - This closes the ergonomic gap for a scalar fallback, not the performance/API question of vectorized discriminant extraction. #459 remains PARTIAL.
 - CI has not yet validated this new helper; it is included in the next full run.
+
+- The first cross-platform run caught a strict-warning failure in the new enum test: the Number(u32) payload was matched with a wildcard, leaving the field unread under deny-warnings. The predicate now reads the payload explicitly (value > 0), preserving the same expected mask while keeping the test warning-clean.

@@ -23,7 +23,7 @@ fn matches_enum_variants_without_inspecting_discriminant_layout() {
 
     // SAFETY: every pointer addresses a live, initialized Message in the array.
     let numbers = unsafe {
-        simd_ptr_matches(pointers, |message| matches!(message, Message::Number(_)))
+        simd_ptr_matches(pointers, |message| matches!(message, Message::Number(value) if *value > 0))
     };
     assert_eq!(numbers.to_array(), [false, true, false, true]);
 
