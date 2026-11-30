@@ -107,6 +107,8 @@ fn simd_soa_accumulate_then_reduce(x: &[f32], y: &[f32], z: &[f32]) -> f32 {
     sums.reduce_sum()
 }
 
+const BENCH_SAMPLES: usize = 9;
+
 fn measure_soa(
     label: &str,
     x: &[f32],
@@ -114,30 +116,54 @@ fn measure_soa(
     z: &[f32],
     operation: impl Fn(&[f32], &[f32], &[f32]) -> f32,
 ) {
+    // Warm up once, then use the median of repeated samples to reduce noise
+    // from scheduler interruptions and short-lived frequency changes.
     black_box(operation(black_box(x), black_box(y), black_box(z)));
+    let mut samples = Vec::with_capacity(BENCH_SAMPLES);
+    let mut result = 0.0;
+    for _ in 0..BENCH_SAMPLES {
+        let start = Instant::now();
+        result = black_box(operation(black_box(x), black_box(y), black_box(z)));
+        samples.push(start.elapsed());
+    }
+    samples.sort_unstable();
+    let median = samples[BENCH_SAMPLES / 2];
+    let ns_per_record = median.as_secs_f64() * 1.0e9 / x.len() as f64;
 
-    let start = Instant::now();
-    let result = black_box(operation(black_box(x), black_box(y), black_box(z)));
-    let elapsed = start.elapsed();
-
-    println!("{label:32} {elapsed:>12.3?}  result={result}");
+    println!(
+        "{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}"
+    );
 }
 
 fn measure(label: &str, data: &[f32], operation: impl Fn(&[f32]) -> f32) {
-    // Warm up and keep the result observable so the loop cannot be removed.
+    // Warm up and keep every result observable so the loop cannot be removed.
     black_box(operation(black_box(data)));
+    let records = data.len() / RECORD_WIDTH;
+    let mut samples = Vec::with_capacity(BENCH_SAMPLES);
+    let mut result = 0.0;
+    for _ in 0..BENCH_SAMPLES {
+        let start = Instant::now();
+        result = black_box(operation(black_box(data)));
+        samples.push(start.elapsed());
+    }
+    samples.sort_unstable();
+    let median = samples[BENCH_SAMPLES / 2];
+    let ns_per_record = median.as_secs_f64() * 1.0e9 / records as f64;
 
-    let start = Instant::now();
-    let result = black_box(operation(black_box(data)));
-    let elapsed = start.elapsed();
-
-    println!("{label:32} {elapsed:>12.3?}  result={result}");
+    println!(
+        "{label:32} {median:>12.3?}  {ns_per_record:>9.2} ns/record  result={result}"
+    );
 }
 
 fn main() {
-    // Keep the default run quick enough for a local diagnostic. Increase this
-    // value when comparing optimized code on a stable, otherwise idle machine.
-    let records = 1_000_000;
+    // The default is quick enough for a local diagnostic. Pass a larger
+    // record count (for example 10_000_000) to approximate the original
+    // 40-million-float report on a stable, otherwise idle machine.
+    let records = std::env::args()
+        .nth(1)
+        .map(|value| value.parse::<usize>().expect("record count must be an integer"))
+        .unwrap_or(1_000_000);
+    assert!(records > 0, "record count must be nonzero");
     let mut data = Vec::with_capacity(records * RECORD_WIDTH);
     for i in 0..records {
         let x = 1800.0 + (i % 401) as f32 * 0.25;
@@ -177,7 +203,7 @@ fn main() {
         "SoA vector accumulation differs: scalar={reference}, SIMD={soa_accumulate}"
     );
 
-    println!("Records: {records}");
+    println!("Records: {records} (median of {BENCH_SAMPLES} samples)");
     measure("scalar", &data, scalar);
     measure(
         "SIMD reduce every iteration",
