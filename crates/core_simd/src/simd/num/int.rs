@@ -985,31 +985,22 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shl(self, rhs: Self) -> Self {
-                // WASM SIMD128 has no per-lane variable shift instruction,
-                // and LLVM miscompiles irregular lane-count shifts (reproduced
-                // for u8xN and u16xN). Irregular shapes use scalar unchecked
-                // intrinsics; native-width shapes retain the SIMD path.
+                // WASM SIMD128 has no per-lane variable shift instruction.
+                // LLVM miscompiles the vector lowering for both irregular and
+                // native-width shapes, so use the scalar wrapping operation
+                // for every lane. The caller guarantees the converted counts
+                // are in range, making wrapping and unchecked shifts identical.
                 #[cfg(target_arch = "wasm32")]
-                if N % (128 / <$ty>::BITS as usize) != 0 {
-                    // WASM SIMD has no per-lane variable shift instruction.
-                    // LLVM can incorrectly broadcast one lane's count when lowering
-                    // a padded irregular vector. Use scalar unchecked shifts for
-                    // these shapes; full native-width vectors keep the SIMD path.
+                {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        // SAFETY: the caller guarantees every converted count is
-                        // smaller than the lane bit width.
-                        unsafe {
-                            core::intrinsics::unchecked_shl(values[lane], shifts[lane] as u32)
-                        }
+                        values[lane].wrapping_shl(shifts[lane] as u32)
                     }));
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
-                // scalar shift semantics. For smaller lanes the conversion is
-                // an identity, and materializing it as two SIMD casts can
-                // miscompile odd-sized WASM vectors.
+                // scalar shift semantics.
                 let shift = if <$ty>::BITS == 64 {
                     rhs.cast::<u32>().cast::<$ty>()
                 } else {
@@ -1020,28 +1011,19 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shr(self, rhs: Self) -> Self {
-                // WASM SIMD128 has no per-lane variable shift instruction,
-                // and LLVM miscompiles irregular lane-count shifts (reproduced
-                // for u8xN and u16xN). Irregular shapes use scalar unchecked
-                // intrinsics; native-width shapes retain the SIMD path.
+                // Keep the WASM fallback symmetric with unchecked_shl: no
+                // vector per-lane shift instruction exists in SIMD128.
                 #[cfg(target_arch = "wasm32")]
-                if N % (128 / <$ty>::BITS as usize) != 0 {
-                    // See the matching unchecked_shl fallback above.
+                {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        // SAFETY: the caller guarantees every converted count is
-                        // smaller than the lane bit width.
-                        unsafe {
-                            core::intrinsics::unchecked_shr(values[lane], shifts[lane] as u32)
-                        }
+                        values[lane].wrapping_shr(shifts[lane] as u32)
                     }));
                 }
 
                 // Only 64-bit lane counts need truncation to u32 to match
-                // scalar shift semantics. For smaller lanes the conversion is
-                // an identity, and materializing it as two SIMD casts can
-                // miscompile odd-sized WASM vectors.
+                // scalar shift semantics.
                 let shift = if <$ty>::BITS == 64 {
                     rhs.cast::<u32>().cast::<$ty>()
                 } else {
