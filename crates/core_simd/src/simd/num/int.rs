@@ -995,7 +995,11 @@ macro_rules! impl_trait {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        values[lane].wrapping_shl(shifts[lane] as u32)
+                        // Keep this genuinely scalar. LLVM otherwise re-vectorizes
+                        // the fallback into the same unsupported/miscompiled
+                        // variable-shift sequence that this branch avoids.
+                        core::hint::black_box(values[lane])
+                            .wrapping_shl(core::hint::black_box(shifts[lane] as u32))
                     }));
                 }
 
@@ -1018,7 +1022,9 @@ macro_rules! impl_trait {
                     let values = self.as_array();
                     let shifts = rhs.as_array();
                     return Self::from_array(core::array::from_fn(|lane| {
-                        values[lane].wrapping_shr(shifts[lane] as u32)
+                        // Prevent LLVM from re-vectorizing this scalar fallback.
+                        core::hint::black_box(values[lane])
+                            .wrapping_shr(core::hint::black_box(shifts[lane] as u32))
                     }));
                 }
 
