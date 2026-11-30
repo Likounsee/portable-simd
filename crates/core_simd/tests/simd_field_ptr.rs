@@ -333,7 +333,6 @@ fn packed_field_projection_supports_explicit_unaligned_access() {
     assert_eq!(records.map(|record| record.value), [100, 200, 300, 400]);
 }
 
-
 #[test]
 fn projects_enum_variant_fields_only_for_matching_lanes() {
     enum Message {
@@ -347,9 +346,9 @@ fn projects_enum_variant_fields_only_for_matching_lanes() {
         Message::Number { value: 33 },
         Message::Bytes { marker: 2 },
     ];
-    let pointers = Simd::<*const Message, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of!(messages[lane])),
-    );
+    let pointers = Simd::<*const Message, 4>::from_array(core::array::from_fn(|lane| {
+        core::ptr::addr_of!(messages[lane])
+    }));
 
     // SAFETY: every pointer addresses a live, initialized Message.
     let number_lanes = unsafe {
@@ -358,8 +357,7 @@ fn projects_enum_variant_fields_only_for_matching_lanes() {
             Message::Bytes { marker } => *marker == u8::MAX,
         })
     };
-    let number_fields: Simd<*const u32, 4> =
-        simd_field_ptr!(pointers, Message, Number.value);
+    let number_fields: Simd<*const u32, 4> = simd_field_ptr!(pointers, Message, Number.value);
     let number_lanes = number_lanes.to_array();
     let number_fields = number_fields.to_array();
 
