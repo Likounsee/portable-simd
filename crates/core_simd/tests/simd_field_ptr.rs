@@ -1,8 +1,9 @@
 #![feature(portable_simd)]
+#![feature(offset_of_enum)]
 
 use core_simd::simd::{
     Simd,
-    prelude::simd_field_ptr,
+    prelude::{simd_field_ptr, simd_ptr_matches},
     ptr::{SimdConstPtr, SimdMutPtr, without_provenance, without_provenance_mut},
 };
 
@@ -353,8 +354,8 @@ fn projects_enum_variant_fields_only_for_matching_lanes() {
     // SAFETY: every pointer addresses a live, initialized Message.
     let number_lanes = unsafe {
         simd_ptr_matches(pointers, |message| match message {
-            Message::Number { value } => *value != 0,
-            Message::Bytes { marker } => *marker == u8::MAX,
+            Message::Number { value } => value != 0,
+            Message::Bytes { marker } => marker == u8::MAX,
         })
     };
     let number_fields: Simd<*const u32, 4> = simd_field_ptr!(pointers, Message, Number.value);
