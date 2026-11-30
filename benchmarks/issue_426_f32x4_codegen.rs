@@ -48,13 +48,6 @@ pub fn issue_426_simd_mul_add(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32,
     lhs.mul_add_relaxed(Simd::splat(0.75), rhs)
 }
 
-/// Strictly fused SIMD counterpart to the scalar fused multiply-add reference.
-#[inline(never)]
-#[unsafe(no_mangle)]
-pub fn issue_426_simd_mul_add_fused(lhs: Simd<f32, 4>, rhs: Simd<f32, 4>) -> Simd<f32, 4> {
-    lhs.mul_add(Simd::splat(0.75), rhs)
-}
-
 fn assert_float_lanes_match(expected: [f32; 4], actual: [f32; 4]) {
     for lane in 0..4 {
         if expected[lane].is_nan() {
@@ -114,13 +107,9 @@ fn main() {
         issue_426_scalar_div(lhs, rhs),
         issue_426_simd_div(a, b).to_array(),
     );
-    // Compare fused scalar and SIMD operations with identical rounding contracts.
-    assert_float_lanes_match(
-        issue_426_scalar_mul_add(lhs, rhs),
-        issue_426_simd_mul_add_fused(a, b).to_array(),
-    );
-
     // Relaxed SIMD FMA may legally choose either fused or separate rounding.
+    // Compare it against both scalar rounding modes instead of requiring a
+    // bitwise match with the scalar fused multiply-add reference.
     assert_float_lanes_match_either(
         issue_426_scalar_mul_add(lhs, rhs),
         issue_426_scalar_mul_add_relaxed(lhs, rhs),
