@@ -274,7 +274,6 @@ fn nested_field_projection_composes_and_evaluates_each_base_once() {
     );
 }
 
-
 #[test]
 fn test_64_lane_pointer_address_helpers_match_scalar_strict_provenance() {
     let base_addresses: [usize; 64] =
