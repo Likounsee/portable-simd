@@ -731,71 +731,71 @@
 <a href=#731 id=731 data-nosnippet>731</a>
 <a href=#732 id=732 data-nosnippet>732</a>            <span class="attr">#[inline]
 <a href=#733 id=733 data-nosnippet>733</a>            </span><span class="kw">fn </span>copysign(<span class="self">self</span>, sign: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#734 id=734 data-nosnippet>734</a>                <span class="kw">let </span>sign_bit = sign.to_bits() &amp; <span class="self">Self</span>::splat(-<span class="number">0.</span>).to_bits();
-<a href=#735 id=735 data-nosnippet>735</a>                <span class="kw">let </span>magnitude = <span class="self">self</span>.to_bits() &amp; !<span class="self">Self</span>::splat(-<span class="number">0.</span>).to_bits();
-<a href=#736 id=736 data-nosnippet>736</a>                <span class="self">Self</span>::from_bits(sign_bit | magnitude)
-<a href=#737 id=737 data-nosnippet>737</a>            }
-<a href=#738 id=738 data-nosnippet>738</a>
-<a href=#739 id=739 data-nosnippet>739</a>            <span class="attr">#[inline]
-<a href=#740 id=740 data-nosnippet>740</a>            </span><span class="kw">fn </span>simd_min(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#741 id=741 data-nosnippet>741</a>                <span class="comment">// Safety: `self` and `other` are float vectors
-<a href=#742 id=742 data-nosnippet>742</a>                </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_minimum_number_nsz(<span class="self">self</span>, other) }
-<a href=#743 id=743 data-nosnippet>743</a>            }
-<a href=#744 id=744 data-nosnippet>744</a>
-<a href=#745 id=745 data-nosnippet>745</a>            <span class="attr">#[inline]
-<a href=#746 id=746 data-nosnippet>746</a>            </span><span class="kw">fn </span>simd_max(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#747 id=747 data-nosnippet>747</a>                <span class="comment">// Safety: `self` and `other` are floating point vectors
-<a href=#748 id=748 data-nosnippet>748</a>                </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_maximum_number_nsz(<span class="self">self</span>, other) }
-<a href=#749 id=749 data-nosnippet>749</a>            }
+<a href=#734 id=734 data-nosnippet>734</a>                <span class="comment">// Current optimized code generation misplaces the sign bit for
+<a href=#735 id=735 data-nosnippet>735</a>                // 14- and 15-lane vectors on AArch64, LoongArch64 and PowerPC64.
+<a href=#736 id=736 data-nosnippet>736</a>                // Keep the bitwise SIMD implementation for other shapes; use
+<a href=#737 id=737 data-nosnippet>737</a>                // scalar copysign for these two affected widths.
+<a href=#738 id=738 data-nosnippet>738</a>                </span><span class="attr">#[cfg(any(
+<a href=#739 id=739 data-nosnippet>739</a>                    target_arch = <span class="string">"aarch64"</span>,
+<a href=#740 id=740 data-nosnippet>740</a>                    target_arch = <span class="string">"loongarch64"</span>,
+<a href=#741 id=741 data-nosnippet>741</a>                    target_arch = <span class="string">"powerpc64"</span>,
+<a href=#742 id=742 data-nosnippet>742</a>                ))]
+<a href=#743 id=743 data-nosnippet>743</a>                </span><span class="kw">if </span>N == <span class="number">14 </span>|| N == <span class="number">15 </span>{
+<a href=#744 id=744 data-nosnippet>744</a>                    <span class="kw">let </span>values = <span class="self">self</span>.as_array();
+<a href=#745 id=745 data-nosnippet>745</a>                    <span class="kw">let </span>signs = sign.as_array();
+<a href=#746 id=746 data-nosnippet>746</a>                    <span class="kw">return </span><span class="self">Self</span>::from_array(core::array::from_fn(|lane| {
+<a href=#747 id=747 data-nosnippet>747</a>                        values[lane].copysign(signs[lane])
+<a href=#748 id=748 data-nosnippet>748</a>                    }));
+<a href=#749 id=749 data-nosnippet>749</a>                }
 <a href=#750 id=750 data-nosnippet>750</a>
-<a href=#751 id=751 data-nosnippet>751</a>            <span class="attr">#[inline]
-<a href=#752 id=752 data-nosnippet>752</a>            </span><span class="kw">fn </span>simd_clamp(<span class="self">self</span>, min: <span class="self">Self</span>, max: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
-<a href=#753 id=753 data-nosnippet>753</a>                <span class="macro">assert!</span>(
-<a href=#754 id=754 data-nosnippet>754</a>                    min.simd_le(max).all(),
-<a href=#755 id=755 data-nosnippet>755</a>                    <span class="string">"each element in `min` must be less than or equal to the corresponding element in `max`"</span>,
-<a href=#756 id=756 data-nosnippet>756</a>                );
-<a href=#757 id=757 data-nosnippet>757</a>                <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="self">self</span>;
-<a href=#758 id=758 data-nosnippet>758</a>                x = x.simd_lt(min).select(min, x);
-<a href=#759 id=759 data-nosnippet>759</a>                x = x.simd_gt(max).select(max, x);
-<a href=#760 id=760 data-nosnippet>760</a>                x
-<a href=#761 id=761 data-nosnippet>761</a>            }
-<a href=#762 id=762 data-nosnippet>762</a>
-<a href=#763 id=763 data-nosnippet>763</a>            <span class="attr">#[inline]
-<a href=#764 id=764 data-nosnippet>764</a>            </span><span class="kw">fn </span>reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#765 id=765 data-nosnippet>765</a>                <span class="comment">// LLVM sum is inaccurate on i586
-<a href=#766 id=766 data-nosnippet>766</a>                </span><span class="kw">if </span><span class="macro">cfg!</span>(all(target_arch = <span class="string">"x86"</span>, not(target_feature = <span class="string">"sse2"</span>))) {
-<a href=#767 id=767 data-nosnippet>767</a>                    <span class="self">self</span>.as_array().iter().sum()
-<a href=#768 id=768 data-nosnippet>768</a>                } <span class="kw">else </span>{
-<a href=#769 id=769 data-nosnippet>769</a>                    <span class="comment">// Safety: `self` is a float vector
-<a href=#770 id=770 data-nosnippet>770</a>                    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_reduce_add_ordered(<span class="self">self</span>, -<span class="number">0.</span>) }
-<a href=#771 id=771 data-nosnippet>771</a>                }
-<a href=#772 id=772 data-nosnippet>772</a>            }
-<a href=#773 id=773 data-nosnippet>773</a>
-<a href=#774 id=774 data-nosnippet>774</a>            <span class="attr">#[inline]
-<a href=#775 id=775 data-nosnippet>775</a>            </span><span class="kw">fn </span>pairwise_reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#776 id=776 data-nosnippet>776</a>                <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="kw-2">*</span><span class="self">self</span>.as_array();
-<a href=#777 id=777 data-nosnippet>777</a>                <span class="kw">let </span><span class="kw-2">mut </span>len = N;
-<a href=#778 id=778 data-nosnippet>778</a>                <span class="kw">while </span>len &gt; <span class="number">1 </span>{
-<a href=#779 id=779 data-nosnippet>779</a>                    <span class="kw">let </span>pairs = len / <span class="number">2</span>;
-<a href=#780 id=780 data-nosnippet>780</a>                    <span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..pairs {
-<a href=#781 id=781 data-nosnippet>781</a>                        values[index] = values[index * <span class="number">2</span>] + values[index * <span class="number">2 </span>+ <span class="number">1</span>];
-<a href=#782 id=782 data-nosnippet>782</a>                    }
-<a href=#783 id=783 data-nosnippet>783</a>                    <span class="kw">if </span>len % <span class="number">2 </span>== <span class="number">1 </span>{
-<a href=#784 id=784 data-nosnippet>784</a>                        values[pairs] = values[len - <span class="number">1</span>];
-<a href=#785 id=785 data-nosnippet>785</a>                    }
-<a href=#786 id=786 data-nosnippet>786</a>                    len = pairs + len % <span class="number">2</span>;
-<a href=#787 id=787 data-nosnippet>787</a>                }
-<a href=#788 id=788 data-nosnippet>788</a>                values[<span class="number">0</span>]
+<a href=#751 id=751 data-nosnippet>751</a>                <span class="kw">let </span>sign_bit = sign.to_bits() &amp; <span class="self">Self</span>::splat(-<span class="number">0.</span>).to_bits();
+<a href=#752 id=752 data-nosnippet>752</a>                <span class="kw">let </span>magnitude = <span class="self">self</span>.to_bits() &amp; !<span class="self">Self</span>::splat(-<span class="number">0.</span>).to_bits();
+<a href=#753 id=753 data-nosnippet>753</a>                <span class="self">Self</span>::from_bits(sign_bit | magnitude)
+<a href=#754 id=754 data-nosnippet>754</a>            }
+<a href=#755 id=755 data-nosnippet>755</a>
+<a href=#756 id=756 data-nosnippet>756</a>            <span class="attr">#[inline]
+<a href=#757 id=757 data-nosnippet>757</a>            </span><span class="kw">fn </span>simd_min(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#758 id=758 data-nosnippet>758</a>                <span class="comment">// Safety: `self` and `other` are float vectors
+<a href=#759 id=759 data-nosnippet>759</a>                </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_minimum_number_nsz(<span class="self">self</span>, other) }
+<a href=#760 id=760 data-nosnippet>760</a>            }
+<a href=#761 id=761 data-nosnippet>761</a>
+<a href=#762 id=762 data-nosnippet>762</a>            <span class="attr">#[inline]
+<a href=#763 id=763 data-nosnippet>763</a>            </span><span class="kw">fn </span>simd_max(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#764 id=764 data-nosnippet>764</a>                <span class="comment">// Safety: `self` and `other` are floating point vectors
+<a href=#765 id=765 data-nosnippet>765</a>                </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_maximum_number_nsz(<span class="self">self</span>, other) }
+<a href=#766 id=766 data-nosnippet>766</a>            }
+<a href=#767 id=767 data-nosnippet>767</a>
+<a href=#768 id=768 data-nosnippet>768</a>            <span class="attr">#[inline]
+<a href=#769 id=769 data-nosnippet>769</a>            </span><span class="kw">fn </span>simd_clamp(<span class="self">self</span>, min: <span class="self">Self</span>, max: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#770 id=770 data-nosnippet>770</a>                <span class="macro">assert!</span>(
+<a href=#771 id=771 data-nosnippet>771</a>                    min.simd_le(max).all(),
+<a href=#772 id=772 data-nosnippet>772</a>                    <span class="string">"each element in `min` must be less than or equal to the corresponding element in `max`"</span>,
+<a href=#773 id=773 data-nosnippet>773</a>                );
+<a href=#774 id=774 data-nosnippet>774</a>                <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="self">self</span>;
+<a href=#775 id=775 data-nosnippet>775</a>                x = x.simd_lt(min).select(min, x);
+<a href=#776 id=776 data-nosnippet>776</a>                x = x.simd_gt(max).select(max, x);
+<a href=#777 id=777 data-nosnippet>777</a>                x
+<a href=#778 id=778 data-nosnippet>778</a>            }
+<a href=#779 id=779 data-nosnippet>779</a>
+<a href=#780 id=780 data-nosnippet>780</a>            <span class="attr">#[inline]
+<a href=#781 id=781 data-nosnippet>781</a>            </span><span class="kw">fn </span>reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#782 id=782 data-nosnippet>782</a>                <span class="comment">// LLVM sum is inaccurate on i586
+<a href=#783 id=783 data-nosnippet>783</a>                </span><span class="kw">if </span><span class="macro">cfg!</span>(all(target_arch = <span class="string">"x86"</span>, not(target_feature = <span class="string">"sse2"</span>))) {
+<a href=#784 id=784 data-nosnippet>784</a>                    <span class="self">self</span>.as_array().iter().sum()
+<a href=#785 id=785 data-nosnippet>785</a>                } <span class="kw">else </span>{
+<a href=#786 id=786 data-nosnippet>786</a>                    <span class="comment">// Safety: `self` is a float vector
+<a href=#787 id=787 data-nosnippet>787</a>                    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_reduce_add_ordered(<span class="self">self</span>, -<span class="number">0.</span>) }
+<a href=#788 id=788 data-nosnippet>788</a>                }
 <a href=#789 id=789 data-nosnippet>789</a>            }
 <a href=#790 id=790 data-nosnippet>790</a>
 <a href=#791 id=791 data-nosnippet>791</a>            <span class="attr">#[inline]
-<a href=#792 id=792 data-nosnippet>792</a>            </span><span class="kw">fn </span>pairwise_reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#792 id=792 data-nosnippet>792</a>            </span><span class="kw">fn </span>pairwise_reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
 <a href=#793 id=793 data-nosnippet>793</a>                <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="kw-2">*</span><span class="self">self</span>.as_array();
 <a href=#794 id=794 data-nosnippet>794</a>                <span class="kw">let </span><span class="kw-2">mut </span>len = N;
 <a href=#795 id=795 data-nosnippet>795</a>                <span class="kw">while </span>len &gt; <span class="number">1 </span>{
 <a href=#796 id=796 data-nosnippet>796</a>                    <span class="kw">let </span>pairs = len / <span class="number">2</span>;
 <a href=#797 id=797 data-nosnippet>797</a>                    <span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..pairs {
-<a href=#798 id=798 data-nosnippet>798</a>                        values[index] = values[index * <span class="number">2</span>] * values[index * <span class="number">2 </span>+ <span class="number">1</span>];
+<a href=#798 id=798 data-nosnippet>798</a>                        values[index] = values[index * <span class="number">2</span>] + values[index * <span class="number">2 </span>+ <span class="number">1</span>];
 <a href=#799 id=799 data-nosnippet>799</a>                    }
 <a href=#800 id=800 data-nosnippet>800</a>                    <span class="kw">if </span>len % <span class="number">2 </span>== <span class="number">1 </span>{
 <a href=#801 id=801 data-nosnippet>801</a>                        values[pairs] = values[len - <span class="number">1</span>];
@@ -806,57 +806,74 @@
 <a href=#806 id=806 data-nosnippet>806</a>            }
 <a href=#807 id=807 data-nosnippet>807</a>
 <a href=#808 id=808 data-nosnippet>808</a>            <span class="attr">#[inline]
-<a href=#809 id=809 data-nosnippet>809</a>            </span><span class="kw">fn </span>algebraic_reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#810 id=810 data-nosnippet>810</a>                &lt;<span class="macro-nonterminal">$ty </span><span class="kw">as </span>AlgebraicReduce&gt;::reduce(<span class="self">self</span>)
-<a href=#811 id=811 data-nosnippet>811</a>            }
-<a href=#812 id=812 data-nosnippet>812</a>
-<a href=#813 id=813 data-nosnippet>813</a>            <span class="attr">#[inline]
-<a href=#814 id=814 data-nosnippet>814</a>            </span><span class="kw">fn </span>algebraic_reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#815 id=815 data-nosnippet>815</a>                &lt;<span class="macro-nonterminal">$ty </span><span class="kw">as </span>AlgebraicReduceProduct&gt;::reduce_product(<span class="self">self</span>)
-<a href=#816 id=816 data-nosnippet>816</a>            }
-<a href=#817 id=817 data-nosnippet>817</a>
-<a href=#818 id=818 data-nosnippet>818</a>            <span class="attr">#[inline]
-<a href=#819 id=819 data-nosnippet>819</a>            </span><span class="kw">fn </span>reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#820 id=820 data-nosnippet>820</a>                <span class="comment">// LLVM product is inaccurate on i586
-<a href=#821 id=821 data-nosnippet>821</a>                </span><span class="kw">if </span><span class="macro">cfg!</span>(all(target_arch = <span class="string">"x86"</span>, not(target_feature = <span class="string">"sse2"</span>))) {
-<a href=#822 id=822 data-nosnippet>822</a>                    <span class="self">self</span>.as_array().iter().product()
-<a href=#823 id=823 data-nosnippet>823</a>                } <span class="kw">else </span>{
-<a href=#824 id=824 data-nosnippet>824</a>                    <span class="comment">// Safety: `self` is a float vector
-<a href=#825 id=825 data-nosnippet>825</a>                    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_reduce_mul_ordered(<span class="self">self</span>, <span class="number">1.</span>) }
-<a href=#826 id=826 data-nosnippet>826</a>                }
-<a href=#827 id=827 data-nosnippet>827</a>            }
-<a href=#828 id=828 data-nosnippet>828</a>
-<a href=#829 id=829 data-nosnippet>829</a>            <span class="attr">#[inline]
-<a href=#830 id=830 data-nosnippet>830</a>            </span><span class="kw">fn </span>reduce_max(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#831 id=831 data-nosnippet>831</a>                <span class="comment">// LLVM has no intrinsic we can use here
-<a href=#832 id=832 data-nosnippet>832</a>                // (https://github.com/llvm/llvm-project/issues/185827).
-<a href=#833 id=833 data-nosnippet>833</a>                </span><span class="self">self</span>.as_array().iter().copied().fold(<span class="self">Self</span>::Scalar::NAN, <span class="self">Self</span>::Scalar::max)
-<a href=#834 id=834 data-nosnippet>834</a>            }
-<a href=#835 id=835 data-nosnippet>835</a>
-<a href=#836 id=836 data-nosnippet>836</a>            <span class="attr">#[inline]
-<a href=#837 id=837 data-nosnippet>837</a>            </span><span class="kw">fn </span>reduce_min(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#838 id=838 data-nosnippet>838</a>                <span class="self">self</span>.as_array().iter().copied().fold(<span class="self">Self</span>::Scalar::NAN, <span class="self">Self</span>::Scalar::min)
-<a href=#839 id=839 data-nosnippet>839</a>            }
-<a href=#840 id=840 data-nosnippet>840</a>
-<a href=#841 id=841 data-nosnippet>841</a>            <span class="attr">#[inline]
-<a href=#842 id=842 data-nosnippet>842</a>            </span><span class="kw">fn </span>dot3(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#843 id=843 data-nosnippet>843</a>                <span class="kw">const </span>{ <span class="macro">assert!</span>(N &gt;= <span class="number">3</span>, <span class="string">"dot3 requires at least 3 lanes"</span>) };
-<a href=#844 id=844 data-nosnippet>844</a>                <span class="kw">let </span>lhs = <span class="self">self</span>.as_array();
-<a href=#845 id=845 data-nosnippet>845</a>                <span class="kw">let </span>rhs = rhs.as_array();
-<a href=#846 id=846 data-nosnippet>846</a>                lhs[<span class="number">0</span>] * rhs[<span class="number">0</span>] + lhs[<span class="number">1</span>] * rhs[<span class="number">1</span>] + lhs[<span class="number">2</span>] * rhs[<span class="number">2</span>]
-<a href=#847 id=847 data-nosnippet>847</a>            }
-<a href=#848 id=848 data-nosnippet>848</a>
-<a href=#849 id=849 data-nosnippet>849</a>            <span class="attr">#[inline]
-<a href=#850 id=850 data-nosnippet>850</a>            </span><span class="kw">fn </span>dot4(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self</span>::Scalar {
-<a href=#851 id=851 data-nosnippet>851</a>                <span class="kw">const </span>{ <span class="macro">assert!</span>(N &gt;= <span class="number">4</span>, <span class="string">"dot4 requires at least 4 lanes"</span>) };
-<a href=#852 id=852 data-nosnippet>852</a>                <span class="kw">let </span>lhs = <span class="self">self</span>.as_array();
-<a href=#853 id=853 data-nosnippet>853</a>                <span class="kw">let </span>rhs = rhs.as_array();
-<a href=#854 id=854 data-nosnippet>854</a>                lhs[<span class="number">0</span>] * rhs[<span class="number">0</span>] + lhs[<span class="number">1</span>] * rhs[<span class="number">1</span>] + lhs[<span class="number">2</span>] * rhs[<span class="number">2</span>] + lhs[<span class="number">3</span>] * rhs[<span class="number">3</span>]
-<a href=#855 id=855 data-nosnippet>855</a>            }
-<a href=#856 id=856 data-nosnippet>856</a>        }
-<a href=#857 id=857 data-nosnippet>857</a>        )*
-<a href=#858 id=858 data-nosnippet>858</a>    }
-<a href=#859 id=859 data-nosnippet>859</a>}
-<a href=#860 id=860 data-nosnippet>860</a>
-<a href=#861 id=861 data-nosnippet>861</a><span class="macro">impl_trait!</span> { f16 { bits: u16, mask: i16, to_mask: f16_to_mask_lanes }, f32 { bits: u32, mask: i32, to_mask: f32_to_mask_lanes }, f64 { bits: u64, mask: i64, to_mask: f64_to_mask_lanes } }
+<a href=#809 id=809 data-nosnippet>809</a>            </span><span class="kw">fn </span>pairwise_reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#810 id=810 data-nosnippet>810</a>                <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="kw-2">*</span><span class="self">self</span>.as_array();
+<a href=#811 id=811 data-nosnippet>811</a>                <span class="kw">let </span><span class="kw-2">mut </span>len = N;
+<a href=#812 id=812 data-nosnippet>812</a>                <span class="kw">while </span>len &gt; <span class="number">1 </span>{
+<a href=#813 id=813 data-nosnippet>813</a>                    <span class="kw">let </span>pairs = len / <span class="number">2</span>;
+<a href=#814 id=814 data-nosnippet>814</a>                    <span class="kw">for </span>index <span class="kw">in </span><span class="number">0</span>..pairs {
+<a href=#815 id=815 data-nosnippet>815</a>                        values[index] = values[index * <span class="number">2</span>] * values[index * <span class="number">2 </span>+ <span class="number">1</span>];
+<a href=#816 id=816 data-nosnippet>816</a>                    }
+<a href=#817 id=817 data-nosnippet>817</a>                    <span class="kw">if </span>len % <span class="number">2 </span>== <span class="number">1 </span>{
+<a href=#818 id=818 data-nosnippet>818</a>                        values[pairs] = values[len - <span class="number">1</span>];
+<a href=#819 id=819 data-nosnippet>819</a>                    }
+<a href=#820 id=820 data-nosnippet>820</a>                    len = pairs + len % <span class="number">2</span>;
+<a href=#821 id=821 data-nosnippet>821</a>                }
+<a href=#822 id=822 data-nosnippet>822</a>                values[<span class="number">0</span>]
+<a href=#823 id=823 data-nosnippet>823</a>            }
+<a href=#824 id=824 data-nosnippet>824</a>
+<a href=#825 id=825 data-nosnippet>825</a>            <span class="attr">#[inline]
+<a href=#826 id=826 data-nosnippet>826</a>            </span><span class="kw">fn </span>algebraic_reduce_sum(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#827 id=827 data-nosnippet>827</a>                &lt;<span class="macro-nonterminal">$ty </span><span class="kw">as </span>AlgebraicReduce&gt;::reduce(<span class="self">self</span>)
+<a href=#828 id=828 data-nosnippet>828</a>            }
+<a href=#829 id=829 data-nosnippet>829</a>
+<a href=#830 id=830 data-nosnippet>830</a>            <span class="attr">#[inline]
+<a href=#831 id=831 data-nosnippet>831</a>            </span><span class="kw">fn </span>algebraic_reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#832 id=832 data-nosnippet>832</a>                &lt;<span class="macro-nonterminal">$ty </span><span class="kw">as </span>AlgebraicReduceProduct&gt;::reduce_product(<span class="self">self</span>)
+<a href=#833 id=833 data-nosnippet>833</a>            }
+<a href=#834 id=834 data-nosnippet>834</a>
+<a href=#835 id=835 data-nosnippet>835</a>            <span class="attr">#[inline]
+<a href=#836 id=836 data-nosnippet>836</a>            </span><span class="kw">fn </span>reduce_product(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#837 id=837 data-nosnippet>837</a>                <span class="comment">// LLVM product is inaccurate on i586
+<a href=#838 id=838 data-nosnippet>838</a>                </span><span class="kw">if </span><span class="macro">cfg!</span>(all(target_arch = <span class="string">"x86"</span>, not(target_feature = <span class="string">"sse2"</span>))) {
+<a href=#839 id=839 data-nosnippet>839</a>                    <span class="self">self</span>.as_array().iter().product()
+<a href=#840 id=840 data-nosnippet>840</a>                } <span class="kw">else </span>{
+<a href=#841 id=841 data-nosnippet>841</a>                    <span class="comment">// Safety: `self` is a float vector
+<a href=#842 id=842 data-nosnippet>842</a>                    </span><span class="kw">unsafe </span>{ core::intrinsics::simd::simd_reduce_mul_ordered(<span class="self">self</span>, <span class="number">1.</span>) }
+<a href=#843 id=843 data-nosnippet>843</a>                }
+<a href=#844 id=844 data-nosnippet>844</a>            }
+<a href=#845 id=845 data-nosnippet>845</a>
+<a href=#846 id=846 data-nosnippet>846</a>            <span class="attr">#[inline]
+<a href=#847 id=847 data-nosnippet>847</a>            </span><span class="kw">fn </span>reduce_max(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#848 id=848 data-nosnippet>848</a>                <span class="comment">// LLVM has no intrinsic we can use here
+<a href=#849 id=849 data-nosnippet>849</a>                // (https://github.com/llvm/llvm-project/issues/185827).
+<a href=#850 id=850 data-nosnippet>850</a>                </span><span class="self">self</span>.as_array().iter().copied().fold(<span class="self">Self</span>::Scalar::NAN, <span class="self">Self</span>::Scalar::max)
+<a href=#851 id=851 data-nosnippet>851</a>            }
+<a href=#852 id=852 data-nosnippet>852</a>
+<a href=#853 id=853 data-nosnippet>853</a>            <span class="attr">#[inline]
+<a href=#854 id=854 data-nosnippet>854</a>            </span><span class="kw">fn </span>reduce_min(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#855 id=855 data-nosnippet>855</a>                <span class="self">self</span>.as_array().iter().copied().fold(<span class="self">Self</span>::Scalar::NAN, <span class="self">Self</span>::Scalar::min)
+<a href=#856 id=856 data-nosnippet>856</a>            }
+<a href=#857 id=857 data-nosnippet>857</a>
+<a href=#858 id=858 data-nosnippet>858</a>            <span class="attr">#[inline]
+<a href=#859 id=859 data-nosnippet>859</a>            </span><span class="kw">fn </span>dot3(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#860 id=860 data-nosnippet>860</a>                <span class="kw">const </span>{ <span class="macro">assert!</span>(N &gt;= <span class="number">3</span>, <span class="string">"dot3 requires at least 3 lanes"</span>) };
+<a href=#861 id=861 data-nosnippet>861</a>                <span class="kw">let </span>lhs = <span class="self">self</span>.as_array();
+<a href=#862 id=862 data-nosnippet>862</a>                <span class="kw">let </span>rhs = rhs.as_array();
+<a href=#863 id=863 data-nosnippet>863</a>                lhs[<span class="number">0</span>] * rhs[<span class="number">0</span>] + lhs[<span class="number">1</span>] * rhs[<span class="number">1</span>] + lhs[<span class="number">2</span>] * rhs[<span class="number">2</span>]
+<a href=#864 id=864 data-nosnippet>864</a>            }
+<a href=#865 id=865 data-nosnippet>865</a>
+<a href=#866 id=866 data-nosnippet>866</a>            <span class="attr">#[inline]
+<a href=#867 id=867 data-nosnippet>867</a>            </span><span class="kw">fn </span>dot4(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self</span>::Scalar {
+<a href=#868 id=868 data-nosnippet>868</a>                <span class="kw">const </span>{ <span class="macro">assert!</span>(N &gt;= <span class="number">4</span>, <span class="string">"dot4 requires at least 4 lanes"</span>) };
+<a href=#869 id=869 data-nosnippet>869</a>                <span class="kw">let </span>lhs = <span class="self">self</span>.as_array();
+<a href=#870 id=870 data-nosnippet>870</a>                <span class="kw">let </span>rhs = rhs.as_array();
+<a href=#871 id=871 data-nosnippet>871</a>                lhs[<span class="number">0</span>] * rhs[<span class="number">0</span>] + lhs[<span class="number">1</span>] * rhs[<span class="number">1</span>] + lhs[<span class="number">2</span>] * rhs[<span class="number">2</span>] + lhs[<span class="number">3</span>] * rhs[<span class="number">3</span>]
+<a href=#872 id=872 data-nosnippet>872</a>            }
+<a href=#873 id=873 data-nosnippet>873</a>        }
+<a href=#874 id=874 data-nosnippet>874</a>        )*
+<a href=#875 id=875 data-nosnippet>875</a>    }
+<a href=#876 id=876 data-nosnippet>876</a>}
+<a href=#877 id=877 data-nosnippet>877</a>
+<a href=#878 id=878 data-nosnippet>878</a><span class="macro">impl_trait!</span> { f16 { bits: u16, mask: i16, to_mask: f16_to_mask_lanes }, f32 { bits: u32, mask: i32, to_mask: f32_to_mask_lanes }, f64 { bits: u64, mask: i64, to_mask: f64_to_mask_lanes } }
 </code></pre></div></section></main></body></html>
