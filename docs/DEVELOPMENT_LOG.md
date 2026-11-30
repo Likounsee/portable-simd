@@ -976,3 +976,10 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - The previous CI run also showed the MIPS failures were configuration failures, not test failures. WASM/i586/LoongArch/i686 failures above were actual test failures and remain under validation until a fresh run confirms the fixes.
 
 - **AVX-512 CI host safety:** the fresh quality run passed both example profiles and the library-only AVX-512 check, but the integration-test compile attempted to execute dependency build scripts with global `RUSTFLAGS=-Ctarget-feature=+avx512...`; the runner lacks those CPU features and the build scripts exited with SIGILL. Switched the AVX-512 compile checks to target-specific Cargo flags and an explicit x86-64 target so host build scripts are compiled for the runner's baseline CPU while the crate and tests are still type-checked with AVX-512 enabled.
+
+## 2026-11-30 — Make the i586 x87 rounding barrier real (#39)
+
+- Revisited the i586 failure from the prior run: the `black_box(f32)` barrier was not sufficient. The x87 backend can keep an `f32` value in an 80-bit register, so the expected value itself remained extended precision and produced `0x337ffffe` instead of +0.0.
+- Replaced that ineffective barrier with an explicit `f32 -> u32 bits -> f32` round trip, passing the integer bits through `black_box`. This requires the value to be materialized as binary32 before the next operation.
+- The regression now checks the intermediate's exact bits (`1.0f32`) and the subsequent result (`+0.0f32`) independently. This remains a test-only rounding boundary, not a claim that arbitrary x87 expressions are automatically rounded between operations.
+- The current CI run predates this correction; #39 remains PARTIAL until the updated i586 job and the broader architecture matrix pass.

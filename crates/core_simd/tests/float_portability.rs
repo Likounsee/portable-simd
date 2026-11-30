@@ -249,12 +249,16 @@ mod x87_scalar_regressions {
     use core::hint::black_box;
 
     #[inline(never)]
+    fn round_through_binary32(value: f32) -> f32 {
+        // black_box(f32) alone is not a storage boundary on x87: the value
+        // may remain in an 80-bit register. Materialize its IEEE-754 bits as
+        // an integer first, then reconstruct the f32 value.
+        f32::from_bits(black_box(value.to_bits()))
+    }
+
+    #[inline(never)]
     fn multiply_then_subtract(lhs: f32, rhs: f32) -> f32 {
-        // Force the intermediate through an observable f32 boundary. On the
-        // i586 x87 backend, an unbarriered expression can retain 80-bit
-        // precision across the multiply and subtraction.
-        let product = black_box(lhs * rhs);
-        product - 1.0
+        round_through_binary32(lhs * rhs) - 1.0
     }
 
     #[inline(never)]
@@ -266,11 +270,13 @@ mod x87_scalar_regressions {
     fn scalar_f32_intermediate_is_rounded_to_binary32() {
         // The exact product lies just below the halfway point between 1.0 and
         // the next f32. A correctly rounded f32 intermediate is therefore 1.0,
-        // and subtracting 1.0 must produce +0.0. The black_box inside the
-        // noinline helper forces this intermediate to cross a binary32 boundary.
+        // and subtracting 1.0 must produce +0.0. Convert the intermediate
+        // to integer bits before black_box so x87 must materialize binary32;
+        // passing an f32 directly through black_box can retain 80-bit precision.
         let lhs = black_box(f32::from_bits(0x3f80_0001));
         let rhs = black_box(f32::from_bits(0x3f7f_ffff));
-        let rounded_product = black_box(lhs * rhs);
+        let rounded_product = round_through_binary32(lhs * rhs);
+        assert_eq!(rounded_product.to_bits(), 1.0_f32.to_bits());
         let expected = rounded_product - 1.0;
         assert_eq!(expected.to_bits(), 0.0_f32.to_bits());
 
