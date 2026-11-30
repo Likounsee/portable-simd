@@ -35,7 +35,8 @@ scalar_probe!(issue_426_scalar_mul, |a: f32, b: f32| a * b);
 scalar_probe!(issue_426_scalar_div, |a: f32, b: f32| a / b);
 scalar_probe!(issue_426_scalar_mul_add, |a: f32, b: f32| a
     .mul_add(0.75, b));
-scalar_probe!(issue_426_scalar_mul_add_relaxed, |a: f32, b: f32| a * 0.75 + b);
+scalar_probe!(issue_426_scalar_mul_add_relaxed, |a: f32, b: f32| a * 0.75
+    + b);
 
 simd_probe!(issue_426_simd_add, |a, b| a + b);
 simd_probe!(issue_426_simd_sub, |a, b| a - b);
@@ -72,22 +73,22 @@ fn assert_float_lanes_match(expected: [f32; 4], actual: [f32; 4]) {
     }
 }
 
-fn assert_float_lanes_match_either(
-    fused: [f32; 4],
-    unfused: [f32; 4],
-    actual: [f32; 4],
-) {
+fn assert_float_lanes_match_either(fused: [f32; 4], unfused: [f32; 4], actual: [f32; 4]) {
     for lane in 0..4 {
-        if fused[lane].is_nan() || unfused[lane].is_nan() {
-            assert!(actual[lane].is_nan(), "lane {lane}: {actual:?}");
+        let matches_fused = if fused[lane].is_nan() {
+            actual[lane].is_nan()
         } else {
-            let actual_bits = actual[lane].to_bits();
-            assert!(
-                actual_bits == fused[lane].to_bits()
-                    || actual_bits == unfused[lane].to_bits(),
-                "lane {lane}: relaxed result {actual:?} is neither fused {fused:?} nor unfused {unfused:?}",
-            );
-        }
+            actual[lane].to_bits() == fused[lane].to_bits()
+        };
+        let matches_unfused = if unfused[lane].is_nan() {
+            actual[lane].is_nan()
+        } else {
+            actual[lane].to_bits() == unfused[lane].to_bits()
+        };
+        assert!(
+            matches_fused || matches_unfused,
+            "lane {lane}: relaxed result {actual:?} is neither fused {fused:?} nor unfused {unfused:?}",
+        );
     }
 }
 
