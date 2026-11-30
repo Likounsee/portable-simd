@@ -89,4 +89,3 @@ pub use super::{mask64x1, mask64x2, mask64x4, mask64x8, mask64x16, mask64x32, ma
 pub use super::{masksizex1, masksizex2, masksizex4, masksizex8, masksizex16, masksizex32, masksizex64};
 
 pub use crate::simd_field_ptr;
-pub use super::ptr::simd_ptr_matches;
