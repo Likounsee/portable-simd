@@ -28,7 +28,7 @@ macro_rules! float_portability_tests {
                         6 => $min_normal,
                         7 => $sign_mask | $min_normal,
                         8 => $exp_mask - 1,
-                        9 => $sign_mask | ($exp_mask - 1),
+                        9 => $sign_mask | ($min_normal - 1),
                         10 => $exp_mask,
                         11 => $sign_mask | $exp_mask,
                         // Exercise quiet/signaling NaN encodings, both signs,
@@ -125,10 +125,10 @@ macro_rules! float_portability_tests {
                             Simd::<$float, LANES>::from_bits(Simd::from_array(random_bits));
                         let expected_nan = random_bits.map(|bits| {
                             let exponent = bits & $exp_mask;
-                            exponent == $exp_mask && bits & ($exp_mask - 1) != 0
+                            exponent == $exp_mask && bits & ($min_normal - 1) != 0
                         });
                         let expected_infinite = random_bits.map(|bits| {
-                            bits & $exp_mask == $exp_mask && bits & ($exp_mask - 1) == 0
+                            bits & $exp_mask == $exp_mask && bits & ($min_normal - 1) == 0
                         });
                         let expected_finite =
                             random_bits.map(|bits| bits & $exp_mask != $exp_mask);
@@ -145,19 +145,21 @@ macro_rules! float_portability_tests {
                         let expected_negative =
                             random_bits.map(|bits| bits & $sign_mask != 0);
 
-                        assert_eq!(random_values.is_nan().to_array(), expected_nan);
-                        assert_eq!(random_values.is_infinite().to_array(), expected_infinite);
-                        assert_eq!(random_values.is_finite().to_array(), expected_finite);
-                        assert_eq!(random_values.is_normal().to_array(), expected_normal);
-                        assert_eq!(random_values.is_subnormal().to_array(), expected_subnormal);
-                        assert_eq!(random_values.to_mask().to_array(), expected_nonzero);
+                        assert_eq!(random_values.is_nan().to_array(), expected_nan, "random NaN classification");
+                        assert_eq!(random_values.is_infinite().to_array(), expected_infinite, "random infinity classification");
+                        assert_eq!(random_values.is_finite().to_array(), expected_finite, "random finite classification");
+                        assert_eq!(random_values.is_normal().to_array(), expected_normal, "random normal classification");
+                        assert_eq!(random_values.is_subnormal().to_array(), expected_subnormal, "random subnormal classification");
+                        assert_eq!(random_values.to_mask().to_array(), expected_nonzero, "random nonzero mask");
                         assert_eq!(
                             random_values.is_sign_negative().to_array(),
-                            expected_negative
+                            expected_negative,
+                            "random sign-negative classification"
                         );
                         assert_eq!(
                             random_values.is_sign_positive().to_array(),
-                            expected_negative.map(|negative| !negative)
+                            expected_negative.map(|negative| !negative),
+                            "random sign-positive classification"
                         );
 
                         let abs_bits = random_values.abs().to_bits().to_array();
