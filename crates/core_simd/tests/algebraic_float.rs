@@ -277,7 +277,6 @@ fn f16_algebraic_reduce_product_is_correct_for_exact_inputs() {
     assert!((actual - 12.0_f16).abs() <= 0.1_f16);
 }
 
-
 // These operands make the fused and unfused results observably different:
 // (1 + eps) * (1 - eps) rounds to 1 when multiplied separately, while the
 // exact fused result retains the small negative product error.
