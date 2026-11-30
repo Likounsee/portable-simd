@@ -985,10 +985,10 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shl(self, rhs: Self) -> Self {
-                // WASM SIMD128 miscompiles release-mode lane shifts for
-                // vectors with irregular lane counts (reproduced for u8xN
-                // and u16xN). Split them into native 128-bit vectors and pad
-                // only the final chunk, preserving SIMD execution throughout.
+                // WASM SIMD128 has no per-lane variable shift instruction,
+                // and LLVM miscompiles irregular lane-count shifts (reproduced
+                // for u8xN and u16xN). Irregular shapes use scalar unchecked
+                // intrinsics; native-width shapes retain the SIMD path.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
                     // WASM SIMD has no per-lane variable shift instruction.
@@ -1020,10 +1020,10 @@ macro_rules! impl_trait {
 
             #[inline]
             unsafe fn unchecked_shr(self, rhs: Self) -> Self {
-                // WASM SIMD128 miscompiles release-mode lane shifts for
-                // vectors with irregular lane counts (reproduced for u8xN
-                // and u16xN). Split them into native 128-bit vectors and pad
-                // only the final chunk, preserving SIMD execution throughout.
+                // WASM SIMD128 has no per-lane variable shift instruction,
+                // and LLVM miscompiles irregular lane-count shifts (reproduced
+                // for u8xN and u16xN). Irregular shapes use scalar unchecked
+                // intrinsics; native-width shapes retain the SIMD path.
                 #[cfg(target_arch = "wasm32")]
                 if N % (128 / <$ty>::BITS as usize) != 0 {
                     // See the matching unchecked_shl fallback above.
