@@ -1,5 +1,5 @@
 #![feature(portable_simd)]
-use core_simd::simd::{Simd, Swizzle};
+use core_simd::simd::{Mask, Simd, Swizzle};
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::*;
@@ -320,4 +320,44 @@ fn simd_swizzle_inference_ignores_unrelated_outer_lane_bound() {
     let input = Simd::from_array([10_usize, 11, 12, 13]);
     let output = SwizzleWithUnrelatedLaneBound::<4>::reorder(input);
     assert_eq!(output.to_array(), [11, 13, 10, 12]);
+}
+
+
+#[test]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test)]
+fn mask_rotate_runtime() {
+    let mask = Mask::<i32, 4>::from_array([true, false, false, true]);
+    assert_eq!(mask.rotate_elements_left::<1>().to_array(), [false, false, true, true]);
+    assert_eq!(mask.rotate_elements_right::<1>().to_array(), [true, true, false, false]);
+    assert_eq!(mask.rotate_elements_left::<5>().to_array(), [false, false, true, true]);
+    assert_eq!(mask.rotate_elements_right::<{ usize::MAX }>().to_array(), [false, false, true, true]);
+    assert_eq!(mask.rotate_elements_left_dyn(1).to_array(), [false, false, true, true]);
+    assert_eq!(mask.rotate_elements_right_dyn(1).to_array(), [true, true, false, false]);
+    assert_eq!(mask.rotate_elements_left_dyn(4).to_array(), [true, false, false, true]);
+    assert_eq!(mask.rotate_elements_right_dyn(5).to_array(), [true, true, false, false]);
+    assert_eq!(mask.rotate_elements_left_dyn(usize::MAX).to_array(), [true, true, false, false]);
+}
+
+test_helpers::test_lanes! {
+    fn mask_rotations_cover_supported_lane_widths<const LANES: usize>() {
+        let values: [bool; LANES] = core::array::from_fn(|lane| lane % 3 == 1);
+        let mask = Mask::<i32, LANES>::from_array(values);
+
+        for offset in [0, 1, LANES, LANES + 1, usize::MAX] {
+            let amount = offset % LANES;
+            let expected_left = core::array::from_fn(|lane| values[(lane + amount) % LANES]);
+            let expected_right = core::array::from_fn(|lane| values[(lane + LANES - amount) % LANES]);
+            assert_eq!(mask.rotate_elements_left_dyn(offset).to_array(), expected_left,
+                "dynamic left rotation: LANES={LANES}, offset={offset}");
+            assert_eq!(mask.rotate_elements_right_dyn(offset).to_array(), expected_right,
+                "dynamic right rotation: LANES={LANES}, offset={offset}");
+        }
+
+        assert_eq!(mask.rotate_elements_left::<1>().to_array(),
+            core::array::from_fn(|lane| values[(lane + 1) % LANES]),
+            "const left rotation: LANES={LANES}");
+        assert_eq!(mask.rotate_elements_right::<1>().to_array(),
+            core::array::from_fn(|lane| values[(lane + LANES - 1) % LANES]),
+            "const right rotation: LANES={LANES}");
+    }
 }
