@@ -107,8 +107,11 @@ jobs:
           # archived for review; they are not runtime performance claims.
           for issue in 426_f32x4 343_slice_load_store 325_float_to_int 264_mask8_bitmask; do
             cp "$GITHUB_WORKSPACE/benchmarks/issue_${issue}_codegen.rs" /tmp/core-simd-benchmark/src/lib.rs
-            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/issue-${issue}-aarch64.s,llvm-ir=/tmp/issue-${issue}-aarch64.ll
-            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/issue-${issue}-wasm32.s,llvm-ir=/tmp/issue-${issue}-wasm32.ll
+            # Normalize the source filename's underscores to match the
+            # hyphenated artifact paths declared in the upload step below.
+            artifact_name="${issue//_/-}"
+            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target aarch64-unknown-linux-gnu --release --lib -- --emit=asm=/tmp/issue-${artifact_name}-aarch64.s,llvm-ir=/tmp/issue-${artifact_name}-aarch64.ll
+            cargo rustc --manifest-path /tmp/core-simd-benchmark/Cargo.toml --target-dir "$TARGET_DIR" --target wasm32-unknown-unknown --release --lib -- -C target-feature=+simd128 --emit=asm=/tmp/issue-${artifact_name}-wasm32.s,llvm-ir=/tmp/issue-${artifact_name}-wasm32.ll
           done
           # Reproduce upstream #320 and compare portable-SIMD codegen with the
           # native wasm SIMD reference in the same optimized module.

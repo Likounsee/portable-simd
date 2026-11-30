@@ -1004,3 +1004,11 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - Runtime checks sweep every element offset within a 16-byte boundary and slice lengths from exactly N through N+2. They compare scalar/SIMD results and verify that stores preserve all prefix and tail canaries.
 - The existing CI job compiles this probe for x86-64, AArch64 and WASM SIMD128 and executes its semantic checks on the host. The new current-head CI run must pass before this expansion is treated as validated.
 - This is broader codegen and boundary coverage, not a measured performance claim. Repeated timing measurements on named hardware and inspection of all target artifacts remain necessary.
+
+
+## 2026-11-30 — Repair cross-target codegen artifact naming for #343/#426/#325/#264
+
+- Inspection of the successful diagnostic artifact showed that the x86-64 #343 assembly/IR were present, but the AArch64 and WASM outputs from the cross-target loop were absent from the uploaded ZIP.
+- Root cause: the loop used underscore-separated issue source identifiers in output filenames, while the artifact upload list expected hyphen-separated filenames. This affected all four probes in that loop: #426, #343, #325 and #264.
+- The CI loop now normalizes underscores to hyphens before emitting target-specific assembly and LLVM IR, matching the upload paths. This ensures the AArch64 and WASM diagnostics are retained rather than silently omitted.
+- The correction is committed directly to main. Verify the next workflow artifact contains all eight cross-target files before updating these investigations to validated.
