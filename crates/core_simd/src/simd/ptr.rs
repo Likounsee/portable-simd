@@ -75,7 +75,6 @@ macro_rules! simd_field_ptr {
     }};
 }
 
-
 /// Evaluates a predicate on each value referenced by a SIMD vector of pointers.
 ///
 /// The predicate is called once per lane, in lane order, and its results are

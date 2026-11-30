@@ -993,3 +993,5 @@ The first current-head CI attempt reached the macOS test job and failed while co
 - CI has not yet validated this new helper; it is included in the next full run.
 
 - The first cross-platform run caught a strict-warning failure in the new enum test: the Number(u32) payload was matched with a wildcard, leaving the field unread under deny-warnings. The predicate now reads the payload explicitly (value > 0), preserving the same expected mask while keeping the test warning-clean.
+
+- The next quality run caught only rustfmt differences in the newly added pointer API and its tests. Applied the exact rustfmt layout before continuing the full matrix.

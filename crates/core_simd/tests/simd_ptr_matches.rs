@@ -23,13 +23,19 @@ fn matches_enum_variants_without_inspecting_discriminant_layout() {
 
     // SAFETY: every pointer addresses a live, initialized Message in the array.
     let numbers = unsafe {
-        simd_ptr_matches(pointers, |message| matches!(message, Message::Number(value) if *value > 0))
+        simd_ptr_matches(
+            pointers,
+            |message| matches!(message, Message::Number(value) if *value > 0),
+        )
     };
     assert_eq!(numbers.to_array(), [false, true, false, true]);
 
     // SAFETY: the same live Message array remains valid for this call.
     let text = unsafe {
-        simd_ptr_matches(pointers, |message| matches!(message, Message::Text(value) if *value == "hello"))
+        simd_ptr_matches(
+            pointers,
+            |message| matches!(message, Message::Text(value) if *value == "hello"),
+        )
     };
     assert_eq!(text.to_array(), [false, false, true, false]);
 }
@@ -38,9 +44,10 @@ fn matches_enum_variants_without_inspecting_discriminant_layout() {
 fn matches_niche_optimized_option_values_without_layout_assumptions() {
     let dangling = NonNull::<u8>::dangling();
     let values = [None, Some(dangling), None, Some(dangling)];
-    let pointers = Simd::<*const Option<NonNull<u8>>, 4>::from_array(
-        core::array::from_fn(|lane| core::ptr::addr_of!(values[lane])),
-    );
+    let pointers =
+        Simd::<*const Option<NonNull<u8>>, 4>::from_array(core::array::from_fn(|lane| {
+            core::ptr::addr_of!(values[lane])
+        }));
 
     // SAFETY: every pointer addresses a live, initialized Option in the array.
     let some = unsafe { simd_ptr_matches(pointers, |value| value.is_some()) };
