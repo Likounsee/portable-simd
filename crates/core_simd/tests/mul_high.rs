@@ -835,3 +835,150 @@ mod wide_chunk_stress {
     unsigned_stress!(usize_cases, usize);
     signed_stress!(isize_cases, isize);
 }
+
+
+// Randomized full-width references cover the ordinary widening path for all
+// narrow integer widths, including large and irregular SIMD lane counts.
+macro_rules! randomized_signed_mul_high_tests {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn randomized_mul_high_matches_widened_product<const LANES: usize>() {
+                    let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+                    let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+                    for _ in 0..256 {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            lhs_state = lhs_state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            lhs_state as $ty
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            rhs_state = rhs_state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            rhs_state as $ty
+                        });
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(actual, expected);
+                    }
+                }
+            }
+        }
+    };
+}
+
+macro_rules! randomized_unsigned_mul_high_tests {
+    ($module:ident, $ty:ty, $wide:ty) => {
+        mod $module {
+            use super::*;
+
+            test_helpers::test_lanes! {
+                fn randomized_mul_high_matches_widened_product<const LANES: usize>() {
+                    let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+                    let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+                    for _ in 0..256 {
+                        let lhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            lhs_state = lhs_state
+                                .wrapping_mul(6_364_136_223_846_793_005)
+                                .wrapping_add(1_442_695_040_888_963_407);
+                            lhs_state as $ty
+                        });
+                        let rhs: [$ty; LANES] = core::array::from_fn(|_| {
+                            rhs_state = rhs_state
+                                .wrapping_mul(2_862_933_555_777_941_757)
+                                .wrapping_add(3_037_000_493);
+                            rhs_state as $ty
+                        });
+                        let actual = Simd::<$ty, LANES>::from_array(lhs)
+                            .mul_high(Simd::from_array(rhs))
+                            .to_array();
+                        let expected: [$ty; LANES] = core::array::from_fn(|lane| {
+                            (((lhs[lane] as $wide) * (rhs[lane] as $wide))
+                                >> <$ty>::BITS) as $ty
+                        });
+                        assert_eq!(actual, expected);
+                    }
+                }
+            }
+        }
+    };
+}
+
+randomized_signed_mul_high_tests!(i8_randomized_all_lanes, i8, i16);
+randomized_signed_mul_high_tests!(i16_randomized_all_lanes, i16, i32);
+randomized_signed_mul_high_tests!(i32_randomized_all_lanes, i32, i64);
+randomized_unsigned_mul_high_tests!(u8_randomized_all_lanes, u8, u16);
+randomized_unsigned_mul_high_tests!(u16_randomized_all_lanes, u16, u32);
+randomized_unsigned_mul_high_tests!(u32_randomized_all_lanes, u32, u64);
+
+// Keep the exact #440 composition under test as well: the high-half product
+// is consumed by a subsequent lane-wise shift, which is the optimization
+// pattern reported to lose its efficient lowering.
+mod mul_high_then_shift_randomized {
+    use super::*;
+
+    test_helpers::test_lanes! {
+        fn signed_i16_mul_high_then_shift_matches_wide_reference<const LANES: usize>() {
+            let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+            let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+            for _ in 0..512 {
+                let lhs: [i16; LANES] = core::array::from_fn(|_| {
+                    lhs_state = lhs_state
+                        .wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407);
+                    lhs_state as i16
+                });
+                let rhs: [i16; LANES] = core::array::from_fn(|_| {
+                    rhs_state = rhs_state
+                        .wrapping_mul(2_862_933_555_777_941_757)
+                        .wrapping_add(3_037_000_493);
+                    rhs_state as i16
+                });
+                let actual = (Simd::<i16, LANES>::from_array(lhs)
+                    .mul_high(Simd::from_array(rhs))
+                    >> Simd::splat(1))
+                .to_array();
+                let expected: [i16; LANES] = core::array::from_fn(|lane| {
+                    (((lhs[lane] as i32 * rhs[lane] as i32) >> 17) as i16)
+                });
+                assert_eq!(actual, expected);
+            }
+        }
+
+        fn unsigned_u16_mul_high_then_shift_matches_wide_reference<const LANES: usize>() {
+            let mut lhs_state = 0x9e37_79b9_7f4a_7c15_u64;
+            let mut rhs_state = 0xd1b5_4a32_d192_ed03_u64;
+            for _ in 0..512 {
+                let lhs: [u16; LANES] = core::array::from_fn(|_| {
+                    lhs_state = lhs_state
+                        .wrapping_mul(6_364_136_223_846_793_005)
+                        .wrapping_add(1_442_695_040_888_963_407);
+                    lhs_state as u16
+                });
+                let rhs: [u16; LANES] = core::array::from_fn(|_| {
+                    rhs_state = rhs_state
+                        .wrapping_mul(2_862_933_555_777_941_757)
+                        .wrapping_add(3_037_000_493);
+                    rhs_state as u16
+                });
+                let actual = (Simd::<u16, LANES>::from_array(lhs)
+                    .mul_high(Simd::from_array(rhs))
+                    >> Simd::splat(1))
+                .to_array();
+                let expected: [u16; LANES] = core::array::from_fn(|lane| {
+                    (((lhs[lane] as u32 * rhs[lane] as u32) >> 17) as u16)
+                });
+                assert_eq!(actual, expected);
+            }
+        }
+    }
+}
