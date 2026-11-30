@@ -287,7 +287,11 @@ fn f32_mul_add_relaxed_exercises_fused_rounding_boundary() {
     let b = [-1.0_f32; 4];
 
     let fused = x[0].mul_add(a[0], b[0]);
-    let separate = x[0] * a[0] + b[0];
+    // Force the intermediate product to round to f32 before the addition.
+    // This keeps the boundary observable on 32-bit x86 targets that use x87
+    // extended-precision registers for ordinary scalar expressions.
+    let product = (x[0] * a[0]).to_bits();
+    let separate = f32::from_bits(product) + b[0];
     assert_ne!(fused.to_bits(), separate.to_bits());
 
     let actual = Simd::from_array(x)
