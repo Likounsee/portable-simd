@@ -731,6 +731,23 @@ macro_rules! impl_trait {
 
             #[inline]
             fn copysign(self, sign: Self) -> Self {
+                // Current optimized code generation misplaces the sign bit for
+                // 14- and 15-lane vectors on AArch64, LoongArch64 and PowerPC64.
+                // Keep the bitwise SIMD implementation for other shapes; use
+                // scalar copysign for these two affected widths.
+                #[cfg(any(
+                    target_arch = "aarch64",
+                    target_arch = "loongarch64",
+                    target_arch = "powerpc64",
+                ))]
+                if N == 14 || N == 15 {
+                    let values = self.as_array();
+                    let signs = sign.as_array();
+                    return Self::from_array(core::array::from_fn(|lane| {
+                        values[lane].copysign(signs[lane])
+                    }));
+                }
+
                 let sign_bit = sign.to_bits() & Self::splat(-0.).to_bits();
                 let magnitude = self.to_bits() & !Self::splat(-0.).to_bits();
                 Self::from_bits(sign_bit | magnitude)
